@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
+import { APP_NAME } from "../config/constants.js";
 import { api } from "../utils/api.js";
 import "../styles.css";
 
@@ -96,9 +97,9 @@ const LoginPage = () => {
       <div className="login-panel login-panel--right">
         <div className="login-card">
           <div className="login-logo">
-            <img src="/enterprise-ims-logo.svg" alt="Enterprise Inventory System" />
+            <img src="/enterprise-ims-logo.svg" alt={APP_NAME} />
           </div>
-          <p className="login-brand">Enterprise Inventory System</p>
+          <p className="login-brand">{APP_NAME}</p>
           <h2 id={subtitleId}>Sign in</h2>
 
           {error && (

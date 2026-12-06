@@ -10,7 +10,7 @@ import Dashboard from "./Pages/Dashboard.js";
 import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
-import { USER_ROLE_OPTIONS } from "./config/constants.js";
+import { APP_NAME, USER_ROLE_OPTIONS } from "./config/constants.js";
 import { api } from "./utils/api.js";
 import "./styles.css";
 
@@ -80,9 +80,9 @@ const AppShell = () => {
       {token && (
         <header className="app-header">
           <div className="header-content">
-            <img src="/enterprise-ims-logo.svg" alt="Enterprise Inventory System Logo" className="logo" />
+            <img src="/enterprise-ims-logo.svg" alt={`${APP_NAME} Logo`} className="logo" />
             <div className="header-text">
-              <h1>Enterprise Inventory System</h1>
+              <h1>{APP_NAME}</h1>
             </div>
             {user && (
               <div className="header-user-chip" aria-label={`Signed in as ${user}, ${roleLabel}`}>

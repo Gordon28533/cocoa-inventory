@@ -1,6 +1,5 @@
 import { useEffect } from "react";
-
-const APP_NAME = "Enterprise Inventory System";
+import { APP_NAME } from "../config/constants.js";
 
 const buildDocumentTitle = (pageTitle) => {
   const normalizedTitle = String(pageTitle || "").trim();

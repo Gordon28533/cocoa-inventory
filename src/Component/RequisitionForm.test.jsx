@@ -65,20 +65,16 @@ describe("RequisitionForm", () => {
     fireEvent.change(screen.getByLabelText("Quantity"), { target: { value: String(quantity) } });
   };
 
-  it("blocks submission when the selected department does not match the logged-in user", async () => {
-    const setNotification = jest.fn();
+  it("shows the user's assigned department as a locked read-only field", () => {
+    renderForm();
 
-    renderForm(setNotification);
-
-    fireEvent.change(screen.getByLabelText(/Department/i), { target: { value: "4" } });
-
-    await waitFor(() => {
-      expect(screen.getByText(/You can only submit requisitions for your own department./i)).toBeInTheDocument();
-    });
-
-    expect(screen.getByLabelText(/Department/i)).toHaveAttribute("aria-invalid", "true");
-    expect(screen.getByRole("button", { name: /Submit for Approval/i })).toBeDisabled();
-    expect(api.createRequisition).not.toHaveBeenCalled();
+    // When userDeptId is set the department is rendered as a readonly text input
+    // so the user cannot change it.
+    const deptField = screen.getByLabelText(/Department/i);
+    expect(deptField.tagName.toLowerCase()).toBe("input");
+    expect(deptField).toHaveAttribute("readonly");
+    // dept id "3" maps to name "IT" from the mocked departments list
+    expect(deptField).toHaveValue("IT");
   });
 
   it("blocks submission when a requested quantity exceeds available stock", async () => {
