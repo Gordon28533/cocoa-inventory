@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useAuth } from "../Context/AuthContext.js";
 import { useDepartments } from "../Context/DepartmentsContext.js";
 import StateNotice from "./ui/StateNotice.jsx";
+import { ITEM_TYPE_DEFAULT_UNIT } from "../config/constants.js";
 import { api } from "../utils/api.js";
 
 const sanitizeQuantity = (raw) => {
@@ -11,6 +12,8 @@ const sanitizeQuantity = (raw) => {
 };
 
 const UNIT_OPTIONS = ["Each", "Box", "Pack", "Set", "Ream", "Carton", "Piece"];
+
+const getDefaultUnit = (item) => ITEM_TYPE_DEFAULT_UNIT[item?.type] ?? "Each";
 
 const emptyRow = () => ({ _key: Date.now() + Math.random(), itemId: "", quantity: 1, unit: "Each" });
 
@@ -39,8 +42,6 @@ const RequisitionForm = ({ inventory, setNotification }) => {
     if (uniqueCode) successRef.current?.focus();
   }, [uniqueCode]);
 
-  // Clear notification timer on unmount — prevents calling setNotification("") on
-  // an unmounted component (e.g. user navigates away before the 3 s timeout fires).
   useEffect(() => () => { if (notifTimerRef.current) clearTimeout(notifTimerRef.current); }, []);
 
   const categories = useMemo(
@@ -62,6 +63,8 @@ const RequisitionForm = ({ inventory, setNotification }) => {
     }
     return items;
   }, [inventory, searchTerm, categoryFilter]);
+
+  const isSearchActive = searchTerm.trim() !== "" || categoryFilter !== "";
 
   const filledRows = itemRows.filter((r) => r.itemId);
 
@@ -88,12 +91,35 @@ const RequisitionForm = ({ inventory, setNotification }) => {
     );
   };
 
+  const handleItemSelect = (key, itemId) => {
+    const item = inventory.find((i) => i.id === itemId);
+    const unit = getDefaultUnit(item);
+    setItemRows((rows) =>
+      rows.map((r) => (r._key === key ? { ...r, itemId, unit } : r))
+    );
+  };
+
   const addRow = () => setItemRows((rows) => [...rows, emptyRow()]);
 
   const removeRow = (key) => {
     setItemRows((rows) => {
       const next = rows.filter((r) => r._key !== key);
       return next.length ? next : [emptyRow()];
+    });
+  };
+
+  const addItemFromSearch = (item) => {
+    setItemRows((rows) => {
+      if (rows.some((r) => r.itemId === item.id)) {
+        showNotification(`${item.name} is already in the list.`, 2000);
+        return rows;
+      }
+      const unit = getDefaultUnit(item);
+      const emptyIdx = rows.findIndex((r) => !r.itemId);
+      if (emptyIdx !== -1) {
+        return rows.map((r, i) => (i === emptyIdx ? { ...r, itemId: item.id, unit } : r));
+      }
+      return [...rows, { _key: Date.now() + Math.random(), itemId: item.id, quantity: 1, unit }];
     });
   };
 
@@ -155,6 +181,10 @@ const RequisitionForm = ({ inventory, setNotification }) => {
   if (deptLoading) return <StateNotice>Loading departments…</StateNotice>;
   if (deptLoadError) return <StateNotice tone="error">Error loading departments: {deptLoadError}</StateNotice>;
   if (departments.length === 0) return <StateNotice tone="error">No departments available. Please contact admin.</StateNotice>;
+
+  const userDeptName = userDeptId
+    ? departments.find((d) => String(d.id) === String(userDeptId))?.name ?? "Your Department"
+    : null;
 
   return (
     <div className="rq-shell">
@@ -222,19 +252,30 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                   {/* Department */}
                   <div className="form-group">
                     <label htmlFor="rq-dept">Department</label>
-                    <select
-                      id="rq-dept"
-                      value={departmentId}
-                      onChange={handleDeptChange}
-                      required
-                      className={deptError ? "field-error" : ""}
-                      aria-invalid={Boolean(deptError)}
-                    >
-                      <option value="">Select department</option>
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>{d.name}</option>
-                      ))}
-                    </select>
+                    {userDeptName ? (
+                      <input
+                        type="text"
+                        id="rq-dept"
+                        readOnly
+                        value={userDeptName}
+                        className="rq-dept-readonly"
+                        aria-readonly="true"
+                      />
+                    ) : (
+                      <select
+                        id="rq-dept"
+                        value={departmentId}
+                        onChange={handleDeptChange}
+                        required
+                        className={deptError ? "field-error" : ""}
+                        aria-invalid={Boolean(deptError)}
+                      >
+                        <option value="">Select department</option>
+                        {departments.map((d) => (
+                          <option key={d.id} value={d.id}>{d.name}</option>
+                        ))}
+                      </select>
+                    )}
                     {deptError && <span className="field-help" style={{ color: "var(--color-danger)" }}>{deptError}</span>}
                   </div>
 
@@ -292,12 +333,22 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                     </svg>
                     <input
                       type="text"
-                      placeholder="Search"
+                      placeholder="Search items by name or category…"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="rq-search"
                       aria-label="Search inventory items"
                     />
+                    {searchTerm && (
+                      <button
+                        type="button"
+                        className="rq-search-clear"
+                        onClick={() => setSearchTerm("")}
+                        aria-label="Clear search"
+                      >
+                        ×
+                      </button>
+                    )}
                   </div>
                   <select
                     value={categoryFilter}
@@ -311,13 +362,57 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                     ))}
                   </select>
                 </div>
+
+                {/* Search results panel */}
+                {isSearchActive && (
+                  <div className="rq-search-results" role="region" aria-label="Search results">
+                    {filteredInventory.length === 0 ? (
+                      <p className="rq-search-results__empty">No items match your search.</p>
+                    ) : (
+                      <>
+                        <p className="rq-search-results__count">
+                          {filteredInventory.length} item{filteredInventory.length !== 1 ? "s" : ""} found
+                          {searchTerm && <> for <strong>"{searchTerm}"</strong></>}
+                        </p>
+                        <ul className="rq-search-results__list">
+                          {filteredInventory.slice(0, 15).map((item) => (
+                            <li key={item.id} className="rq-search-result-row">
+                              <div className="rq-search-result-info">
+                                <span className="rq-search-result-name">{item.name}</span>
+                                <span className="rq-search-result-meta">
+                                  {item.category}
+                                  {item.type ? ` · ${item.type}` : ""}
+                                  {" · "}In stock: {item.quantity ?? 0}
+                                </span>
+                              </div>
+                              <button
+                                type="button"
+                                className="btn btn-primary rq-search-result-add"
+                                onClick={() => addItemFromSearch(item)}
+                                disabled={itemRows.some((r) => r.itemId === item.id)}
+                                aria-label={`Add ${item.name}`}
+                              >
+                                {itemRows.some((r) => r.itemId === item.id) ? "Added" : "+ Add"}
+                              </button>
+                            </li>
+                          ))}
+                        </ul>
+                        {filteredInventory.length > 15 && (
+                          <p className="rq-search-results__more">
+                            Showing 15 of {filteredInventory.length} — refine your search to narrow results.
+                          </p>
+                        )}
+                      </>
+                    )}
+                  </div>
+                )}
               </section>
 
               <section className="rq-section">
                 <div className="rq-items-header">
-                  <h3 className="rq-section__title">Add Items</h3>
+                  <h3 className="rq-section__title">Selected Items</h3>
                   <button type="button" className="btn btn-primary rq-add-btn" onClick={addRow}>
-                    Add
+                    Add Row
                   </button>
                 </div>
 
@@ -340,7 +435,7 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                             <td>
                               <select
                                 value={row.itemId}
-                                onChange={(e) => updateRow(row._key, "itemId", e.target.value)}
+                                onChange={(e) => handleItemSelect(row._key, e.target.value)}
                                 className="rq-select"
                                 aria-label="Select item"
                               >

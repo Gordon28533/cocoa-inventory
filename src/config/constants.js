@@ -10,7 +10,7 @@
 
 // ── Application ───────────────────────────────────────────────────────────────
 
-export const APP_NAME = "Cocoa Inventory";
+export const APP_NAME = "Staff Inventory Management System";
 
 // ── User roles ────────────────────────────────────────────────────────────────
 // Each entry has a machine-readable `value` (matches the backend role string)
@@ -18,7 +18,7 @@ export const APP_NAME = "Cocoa Inventory";
 
 export const USER_ROLE_OPTIONS = [
   { value: "admin",           label: "Admin" },
-  { value: "user",            label: "Normal Staff" },
+  { value: "user",            label: "Staff" },
   { value: "stores",          label: "Stores Staff" },
   { value: "account",         label: "Branch Account" },
   { value: "hod",             label: "Head of Department (HOD)" },
@@ -50,7 +50,8 @@ export const DEFAULT_REORDER_LEVEL = 10;
  */
 export const ITEM_TYPES = {
   "Toner Stock": [
-    "HP Toner Cartridge",
+    "HP Black Toner Cartridge",
+    "HP Color Toner Cartridge",
     "Printer Ribbon",
     "Inkjet Cartridge",
     "Other",
@@ -74,4 +75,29 @@ export const ITEM_TYPES = {
     "Safety Equipment",
     "Other",
   ],
+};
+
+/**
+ * Default unit of measurement for each item type.
+ * Used in requisition forms to pre-select the most appropriate unit.
+ */
+export const ITEM_TYPE_DEFAULT_UNIT = {
+  "HP Black Toner Cartridge": "Each",
+  "HP Color Toner Cartridge": "Each",
+  "Printer Ribbon":           "Each",
+  "Inkjet Cartridge":         "Each",
+  "Record Book":              "Each",
+  "Writing Instrument":       "Box",
+  "Paper & Pads":             "Ream",
+  "Envelope":                 "Pack",
+  "File & Folder":            "Each",
+  "Stapler & Fasteners":      "Each",
+  "Office Equipment":         "Each",
+  "Office Form":              "Pack",
+  "Rubber Stamp Supplies":    "Each",
+  "Adhesive & Tape":          "Each",
+  "PPE":                      "Each",
+  "Cleaning & Hygiene":       "Each",
+  "Safety Equipment":         "Each",
+  "Other":                    "Each",
 };
