@@ -14,7 +14,7 @@ you approve it.
 | The system assumes | CMC actually operates |
 |---|---|
 | One stock pool. `inventory.quantity` is a single global number. | Head office Stores is the central store. Tema, Kumasi and Takoradi each have **their own store**. |
-| "Department" and "location" are the same thing — `Tema Takeover Center` is a department row, and so is `IT`. | Departments exist **at** locations. There is an Accounts department at head office *and* at Tema. |
+| "Department" and "location" are the same thing — `Branch Office A` is a department row, and so is `IT`. | Departments exist **at** locations. There is an Accounts department at head office *and* at Tema. |
 | A takeover-centre requisition goes Accounts → Accounts Manager → Stores. | It starts with the **centre's own HOD**, then Accounts, then that centre's **Regional Manager**. |
 | One Accounts Manager authority for everything. | Each centre has **its own Regional Manager**, with authority only over that centre. |
 | Every requisition is a department asking a store for goods. | There is a **second transaction type**: a centre's store requesting replenishment from head office. |

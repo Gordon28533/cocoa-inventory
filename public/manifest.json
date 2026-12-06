@@ -1,6 +1,6 @@
 {
-  "short_name": "Inventory",
-  "name": "Inventory System",
+  "short_name": "Staff IMS",
+  "name": "Staff Inventory System",
   "icons": [
     {
       "src": "favicon.ico",
@@ -20,6 +20,6 @@
   ],
   "start_url": ".",
   "display": "standalone",
-  "theme_color": "#000000",
+  "theme_color": "#22314b",
   "background_color": "#ffffff"
 }

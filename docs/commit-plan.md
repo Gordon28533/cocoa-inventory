@@ -139,7 +139,7 @@ fix_requisitions_schema.sql
 Include deletion:
 
 ```text
-CMC_Inventory.session.sql
+inventory_db.session.sql
 ```
 
 Notes:

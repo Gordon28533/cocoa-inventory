@@ -40,7 +40,7 @@ Create a `.env` file in the project root.
 DB_HOST=127.0.0.1
 DB_USER=root
 DB_PASS=your_password
-DB_NAME=CMC_Inventory
+DB_NAME=inventory_db
 JWT_SECRET=replace_this_in_real_environments
 PORT=5000
 NODE_ENV=development
@@ -48,7 +48,7 @@ NODE_ENV=development
 
 Notes:
 
-- `npm run db:start` will create and seed `CMC_Inventory` automatically on first run.
+- `npm run db:start` will create and seed `inventory_db` automatically on first run.
 - `Backend/server.js` loads `.env` from the project root.
 
 ## Local development
@@ -109,7 +109,7 @@ cmd /c "set CI=true&& npm test -- --watch=false"
 npm run test:backend
 ```
 
-Backend tests run in-process against the app factory in [Backend/app.js](/C:/Users/PC/inventory-system/Backend/app.js). They do not require a separately running server.
+Backend tests run in-process against the app factory in `Backend/app.js`. They do not require a separately running server.
 
 ## Build and quality checks
 
@@ -226,20 +226,20 @@ Main endpoints are mounted at the backend root, not under `/api`.
 - `PUT /requisitions/batch/:batch_id/fulfill`
 - `GET /requisitions/code/:code`
 
-For the fuller request/response and role contract, see [docs/api-contract.md](/C:/Users/PC/inventory-system/docs/api-contract.md).
+For the fuller request/response and role contract, see [docs/api-contract.md](docs/api-contract.md).
 
 ## Frontend accessibility
 
 The frontend now follows shared accessibility patterns for page titles, live feedback, modal focus, form descriptions, and dense data tables.
 
-For the current working conventions, see [docs/accessibility-guidelines.md](/C:/Users/PC/inventory-system/docs/accessibility-guidelines.md).
+For the current working conventions, see [docs/accessibility-guidelines.md](docs/accessibility-guidelines.md).
 
 ## Deployment
 
 - `npm run build`
 - `npm run start-backend`
 
-The backend serves the production React build from `build/` when started through [Backend/server.js](/C:/Users/PC/inventory-system/Backend/server.js).
+The backend serves the production React build from `build/` when started through `Backend/server.js`.
 
 Production helpers:
 

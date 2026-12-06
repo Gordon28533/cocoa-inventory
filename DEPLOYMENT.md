@@ -2,8 +2,8 @@
 
 This guide reflects the current application layout and startup flow in:
 
-- [Backend/server.js](/C:/Users/PC/inventory-system/Backend/server.js)
-- [Backend/app.js](/C:/Users/PC/inventory-system/Backend/app.js)
+- `Backend/server.js`
+- `Backend/app.js`
 
 ## What gets deployed
 
@@ -43,9 +43,9 @@ Create `/opt/inventory-system/.env`:
 
 ```env
 DB_HOST=127.0.0.1
-DB_USER=cocoa_user
+DB_USER=ims_user
 DB_PASS=replace_with_secure_password
-DB_NAME=CMC_Inventory
+DB_NAME=inventory_db
 JWT_SECRET=replace_with_a_long_random_secret
 PORT=5000
 NODE_ENV=production
@@ -56,16 +56,16 @@ Notes:
 - `Backend/server.js` loads `.env` from the project root.
 - Use a strong `JWT_SECRET`.
 - In production, point these values at your managed MySQL instance. Do not use the local Windows dev bootstrap flow.
-- Start from [.env.example](/C:/Users/PC/inventory-system/.env.example) when creating the file.
+- Start from `.env.example` when creating the file.
 
 ## 4. Prepare the database
 
 Create the production database and user in MySQL:
 
 ```sql
-CREATE DATABASE CMC_Inventory CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-CREATE USER 'cocoa_user'@'localhost' IDENTIFIED BY 'replace_with_secure_password';
-GRANT ALL PRIVILEGES ON CMC_Inventory.* TO 'cocoa_user'@'localhost';
+CREATE DATABASE inventory_db CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'ims_user'@'localhost' IDENTIFIED BY 'replace_with_secure_password';
+GRANT ALL PRIVILEGES ON inventory_db.* TO 'ims_user'@'localhost';
 FLUSH PRIVILEGES;
 ```
 
@@ -73,8 +73,8 @@ Then import your schema and seed strategy.
 
 Recommended options:
 
-- use [init-prod-db.sql](/C:/Users/PC/inventory-system/scripts/init-prod-db.sql) for a production-safe bootstrap
-- use [init-dev-db.sql](/C:/Users/PC/inventory-system/scripts/init-dev-db.sql) only as a development reference
+- use `scripts/init-prod-db.sql` for a production-safe bootstrap
+- use `scripts/init-dev-db.sql` only as a development reference
 - or provision schema via your database migration/release process
 
 Important:
@@ -86,7 +86,7 @@ Important:
 Example import:
 
 ```bash
-mysql -u cocoa_user -p CMC_Inventory < scripts/init-prod-db.sql
+mysql -u ims_user -p inventory_db < scripts/init-prod-db.sql
 ```
 
 ## 5. Build the frontend
@@ -129,7 +129,7 @@ pm2 logs inventory-system
 pm2 restart inventory-system
 ```
 
-The repository includes a ready-to-use PM2 config in [ecosystem.config.cjs](/C:/Users/PC/inventory-system/ecosystem.config.cjs).
+The repository includes a ready-to-use PM2 config in `ecosystem.config.cjs`.
 
 ## 8. Verify the deployment
 

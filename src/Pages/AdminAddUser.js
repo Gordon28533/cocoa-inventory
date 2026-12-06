@@ -428,7 +428,7 @@ const AdminAddUser = () => {
       <div className="admin-guidance-card">
         <h3>Branch Setup Guidance</h3>
         <ul className="admin-guidance-list">
-          <li>Ensure departments exist for each branch: Tema Takeover Center, Kumasi Takeover Center, Takoradi Takeover Center, and Head Office.</li>
+          <li>Ensure departments exist for each branch and for Head Office. The approval workflow requires at least one branch department and one Head Office department.</li>
           <li>For each branch, add at least one user with role `stores` and one with role `account`.</li>
           <li>For Head Office, add users with roles `account_manager` and `stores` for final approvals and fulfillment.</li>
         </ul>

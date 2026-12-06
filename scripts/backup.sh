@@ -4,8 +4,8 @@ set -euo pipefail
 
 BACKUP_DIR="${BACKUP_DIR:-/opt/backups/inventory-system}"
 APP_DIR="${APP_DIR:-/opt/inventory-system}"
-DB_NAME="${DB_NAME:-CMC_Inventory}"
-DB_USER="${DB_USER:-cocoa_user}"
+DB_NAME="${DB_NAME:-inventory_db}"
+DB_USER="${DB_USER:-ims_user}"
 DB_PASS="${DB_PASS:-your_secure_password}"
 RETENTION_DAYS="${RETENTION_DAYS:-7}"
 

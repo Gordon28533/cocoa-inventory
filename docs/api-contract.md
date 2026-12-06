@@ -260,7 +260,7 @@ Request body shape:
   "items": [
     { "id": "GEN001", "quantity": 2 }
   ],
-  "department": "Tema Takeover Center",
+  "department": "Branch Office A",
   "department_id": 2,
   "is_it_item": false
 }

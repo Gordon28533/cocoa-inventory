@@ -1,5 +1,5 @@
-CREATE DATABASE IF NOT EXISTS `CMC_Inventory` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
-USE `CMC_Inventory`;
+CREATE DATABASE IF NOT EXISTS `inventory_db` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+USE `inventory_db`;
 
 CREATE TABLE IF NOT EXISTS departments (
     id           INT AUTO_INCREMENT PRIMARY KEY,
@@ -93,10 +93,10 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- Seed canonical departments; is_head_office = 1 for Head Office
 INSERT IGNORE INTO departments (name, description, is_head_office) VALUES
     ('Head Office',              'Head office approvals and fulfillment', 1),
-    ('Tema Takeover Center',     'Tema branch operations',                0),
-    ('Kumasi Takeover Center',   'Kumasi branch operations',              0),
-    ('Takoradi Takeover Center', 'Takoradi branch operations',            0),
-    ('IT',                       'Information Technology',                0),
-    ('HR',                       'Human Resources',                       0),
+    ('Branch Office A', 'Branch A operations',                0),
+    ('Branch Office B', 'Branch B operations',              0),
+    ('Branch Office C', 'Branch C operations',            0),
+    ('IT Department', 'Information Technology',                0),
+    ('Human Resources', 'Human Resources',                       0),
     ('Finance',                  'Finance Department',                    0),
     ('Stores',                   'Stores Department',                     0);

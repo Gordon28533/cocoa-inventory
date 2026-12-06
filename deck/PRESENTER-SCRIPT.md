@@ -1,4 +1,4 @@
-# CMC Inventory & Requisition System — Presenter Script
+# Staff Inventory Management System — Presenter Script
 
 **Audience:** Cocoa Marketing Company (Ghana) Ltd — management
 **Goal:** secure agreement to a four-week pilot with one department

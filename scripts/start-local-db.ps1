@@ -96,8 +96,8 @@ if (-not $passwordSet) {
 
 $dbExists = $false
 try {
-  $dbCheck = Invoke-MySql @('-N', '-B', '-u', 'root', "-p$dbPass", "--execute=SHOW DATABASES LIKE 'CMC_Inventory';")
-  $dbExists = ($dbCheck -match '^CMC_Inventory$')
+  $dbCheck = Invoke-MySql @('-N', '-B', '-u', 'root', "-p$dbPass", "--execute=SHOW DATABASES LIKE 'inventory_db';")
+  $dbExists = ($dbCheck -match '^inventory_db$')
 } catch {
   $dbExists = $false
 }

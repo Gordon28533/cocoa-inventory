@@ -336,9 +336,9 @@ export function createDatabaseManager({ env = process.env, logger = console } = 
       await db.execute(`
         INSERT INTO departments (name, description, is_head_office) VALUES
           ('Head Office',             'Head office approvals and fulfillment', 1),
-          ('Tema Takeover Center',    'Tema branch operations',                0),
-          ('Kumasi Takeover Center',  'Kumasi branch operations',              0),
-          ('Takoradi Takeover Center','Takoradi branch operations',            0),
+          ('Branch Office A', 'Branch A operations',                0),
+          ('Branch Office B', 'Branch B operations',              0),
+          ('Branch Office C','Branch C operations',            0),
           ('IT',                      'Information Technology',                0),
           ('HR',                      'Human Resources',                       0),
           ('Finance',                 'Finance Department',                    0),
