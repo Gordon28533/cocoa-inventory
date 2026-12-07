@@ -6,6 +6,7 @@ import StatusBadge from "./ui/StatusBadge.jsx";
 import { api } from "../utils/api.js";
 import { getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { getStatusLabel } from "../utils/statusLabels.js";
+import { formatDateTime } from "../utils/formatDate.js";
 
 const PAGE_SIZES = [5, 10, 20];
 
@@ -304,7 +305,7 @@ const MyRequisitions = ({ inventory }) => {
                   <div className="batch-card__details">
                     <span>Department: {departmentName}</span>
                     <span>Unique Code: {batch[0].unique_code || "Not assigned"}</span>
-                    <span>Submitted: {oldestCreatedAt ? new Date(oldestCreatedAt).toLocaleString() : "Unknown"}</span>
+                    <span>Submitted: {formatDateTime(oldestCreatedAt, "Unknown")}</span>
                   </div>
                 </div>
               </div>

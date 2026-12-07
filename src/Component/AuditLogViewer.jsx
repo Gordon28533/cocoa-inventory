@@ -3,14 +3,12 @@ import StateNotice from "./ui/StateNotice.jsx";
 import { useAuth } from "../Context/AuthContext.js";
 import { api } from "../utils/api.js";
 import { PAGE_SIZE_OPTIONS } from "../config/constants.js";
+import { formatDateTime as formatDate } from "../utils/formatDate.js";
 
 // ─── constants ───────────────────────────────────────────────────────────────
 const ALL_ACTIONS = "all";
 
-const formatDate = (ts) =>
-  ts
-    ? new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })
-    : "—";
+/* Shared formatter — see utils/formatDate.js for why the month is spelled out. */
 
 const toDateInputVal = (date) => date.toISOString().slice(0, 10);
 

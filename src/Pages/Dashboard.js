@@ -65,8 +65,6 @@ const Dashboard = ({
   const canRequest = !NON_REQUESTER_ROLES.includes(userRole);
   const isAdmin = userRole === "admin";
 
-  useDocumentTitle("Workspace");
-
   const tabButtons = useMemo(() => {
     const tabs = [
       { key: "inventory",      label: "Inventory List" },
@@ -93,6 +91,21 @@ const Dashboard = ({
 
     return tabs;
   }, [canRequest, isAdmin, isApprover, userRole]);
+
+  /* The page heading used to be the fixed string "Inventory Dashboard", so it
+     still said that while you were looking at Create Requisition or Audit
+     Logs — the one piece of text on screen whose whole job is to tell you
+     where you are was the one piece that never changed.
+
+     It follows the selected tab now, which also gives the browser tab a
+     truthful title: this is the page's <h1>, so it is what a screen reader
+     announces on arrival and what shows in the window list. */
+  const activeTabLabel = useMemo(
+    () => tabButtons.find((tab) => tab.key === activeTab)?.label || "Workspace",
+    [tabButtons, activeTab]
+  );
+
+  useDocumentTitle(activeTabLabel);
 
   useEffect(() => {
     if (!activeTab || !setCurrentPath) {
@@ -188,7 +201,7 @@ const Dashboard = ({
     <div className="dashboard-container">
       <div className="dashboard-header">
         <div>
-          <h1>Inventory Dashboard</h1>
+          <h1>{activeTabLabel}</h1>
         </div>
       </div>
 

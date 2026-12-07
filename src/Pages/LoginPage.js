@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
 import { api } from "../utils/api.js";
+import { APP_NAME, APP_LOGO, ORG_NAME } from "../config/constants.js";
 import "../styles.css";
 
 const LoginPage = () => {
@@ -101,9 +102,13 @@ const LoginPage = () => {
       <div className="login-panel login-panel--right">
         <div className="login-card">
           <div className="login-logo">
-            <img src="/enterprise-ims-logo.svg" alt="Enterprise Inventory System" />
+            <img src={APP_LOGO} alt={ORG_NAME} />
           </div>
-          <p className="login-brand">Enterprise Inventory System</p>
+          {/* The sign-in page is the one screen that should name the owning
+              organisation in full — it is where someone decides whether they
+              are at the right place before typing a credential. */}
+          <p className="login-brand">{APP_NAME}</p>
+          <p className="login-org">{ORG_NAME}</p>
           <h2 id={subtitleId}>Sign in</h2>
 
           {error && (

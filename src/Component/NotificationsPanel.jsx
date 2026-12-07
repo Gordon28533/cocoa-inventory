@@ -5,6 +5,7 @@ import StateNotice from "./ui/StateNotice.jsx";
 import StatusBadge from "./ui/StatusBadge.jsx";
 import { api } from "../utils/api.js";
 import { getBatchStatusMeta } from "../utils/requisitionStatus.js";
+import { formatDate as formatDateShared } from "../utils/formatDate.js";
 
 // ── Thresholds (kept in sync with StockAlert.jsx and InventoryList.jsx) ───────
 const LOW_THRESHOLD    = 10;
@@ -36,8 +37,9 @@ const groupByBatch = (rows) => {
   return [...map.values()];
 };
 
-const formatDate = (ts) =>
-  ts ? new Date(ts).toLocaleDateString("en-GB") : "";
+/* Empty rather than a dash when there is no timestamp: this list is dense
+   and a stray "—" reads as a bullet. */
+const formatDate = (ts) => formatDateShared(ts, "");
 
 // ── component ─────────────────────────────────────────────────────────────────
 const NotificationsPanel = ({ inventory }) => {

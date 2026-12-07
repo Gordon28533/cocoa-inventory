@@ -8,6 +8,7 @@ import ModalCard from "./ui/ModalCard.jsx";
 import StateNotice from "./ui/StateNotice.jsx";
 import StatusBadge from "./ui/StatusBadge.jsx";
 import { api } from "../utils/api.js";
+import { formatDate } from "../utils/formatDate.js";
 
 const getStockStatus = (quantity) => {
   if (quantity <= 10) {
@@ -184,7 +185,7 @@ const InventoryList = ({ inventory, setInventory, onEditItem }) => {
                     <td>
                       <StatusBadge label={stockStatus.label} variant={stockStatus.variant} />
                     </td>
-                    <td>{item.updated_at ? new Date(item.updated_at).toLocaleDateString() : "N/A"}</td>
+                    <td>{formatDate(item.updated_at, "N/A")}</td>
                     <td>
                       {(userRole === "stores" || userRole === "admin") && (
                         <div className="table-actions">

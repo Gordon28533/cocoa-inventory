@@ -11,7 +11,7 @@ import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
 import { api } from "./utils/api.js";
-import { USER_ROLE_OPTIONS } from "./config/constants.js";
+import { USER_ROLE_OPTIONS, APP_NAME, APP_LOGO, ORG_NAME } from "./config/constants.js";
 import "./styles.css";
 
 const getNavLinkClassName = ({ isActive }) => `app-nav__link${isActive ? " app-nav__link--active" : ""}`;
@@ -103,9 +103,13 @@ const AppContent = () => {
           {token && (
             <header className="app-header">
               <div className="header-content">
-                <img src="/enterprise-ims-logo.svg" alt="Enterprise Inventory System Logo" className="logo" />
+                {/* The company's own mark, not the placeholder SVG that had
+                    displaced it. alt is the company name because that is what
+                    the image conveys; "Logo" adds nothing a screen reader user
+                    needs. */}
+                <img src={APP_LOGO} alt={ORG_NAME} className="logo" />
                 <div className="header-text">
-                  <h1>Enterprise Inventory System</h1>
+                  <h1>{APP_NAME}</h1>
                   {/* Who am I signed in as — the name and role were already in
                       the session but were never shown anywhere on screen. */}
                   <p className="header-identity">

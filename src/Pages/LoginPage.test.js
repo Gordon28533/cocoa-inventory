@@ -26,7 +26,7 @@ describe("LoginPage", () => {
     // label word for word and has been dropped.
     expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.queryByText(/Go directly to User Management/i)).not.toBeInTheDocument();
-    expect(document.title).toBe("Sign In | Enterprise Inventory System");
+    expect(document.title).toBe("Sign In | CMC Inventory");
 
     // The shared description is now carried on the <form> rather than repeated
     // on each input, so one announcement covers the whole form.

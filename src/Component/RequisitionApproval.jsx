@@ -6,10 +6,10 @@ import StatusBadge from "./ui/StatusBadge.jsx";
 import { api } from "../utils/api.js";
 import { getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { getStatusLabel } from "../utils/statusLabels.js";
+import { formatDateTime as formatDate } from "../utils/formatDate.js";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
-const formatDate = (ts) =>
-  ts ? new Date(ts).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "—";
+/* Shared formatter — see utils/formatDate.js. */
 
 const groupByBatch = (requisitions) => {
   const map = new Map();

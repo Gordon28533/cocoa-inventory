@@ -6,6 +6,7 @@ import StatusBadge from "./ui/StatusBadge.jsx";
 import { api } from "../utils/api.js";
 import { APPROVED_BATCH_STATUSES, getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { getStatusLabel } from "../utils/statusLabels.js";
+import { formatDate } from "../utils/formatDate.js";
 
 const groupByBatchId = (requisitions) => {
   const grouped = {};
@@ -246,7 +247,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
                       <td>
                         <span title={currentBatch[0].batch_id}>...{currentBatch[0].batch_id.slice(-6).toUpperCase()}</span>
                         {currentBatch[0].created_at && (
-                          <div className="inventory-item-meta">{new Date(currentBatch[0].created_at).toLocaleDateString("en-GB")}</div>
+                          <div className="inventory-item-meta">{formatDate(currentBatch[0].created_at)}</div>
                         )}
                       </td>
                       <td>{currentBatch[0].department}</td>
@@ -301,7 +302,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
                       <td>
                         <span title={currentBatch[0].batch_id}>...{currentBatch[0].batch_id.slice(-6).toUpperCase()}</span>
                         {currentBatch[0].created_at && (
-                          <div className="inventory-item-meta">{new Date(currentBatch[0].created_at).toLocaleDateString("en-GB")}</div>
+                          <div className="inventory-item-meta">{formatDate(currentBatch[0].created_at)}</div>
                         )}
                       </td>
                       <td>{currentBatch[0].department}</td>
@@ -357,7 +358,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
                   <strong title={batch[0].batch_id}>Ref: ...{batch[0].batch_id.slice(-6).toUpperCase()}</strong>
                   {batch[0].created_at && (
                     <span className="inventory-item-meta" style={{ marginLeft: "8px" }}>
-                      {new Date(batch[0].created_at).toLocaleDateString("en-GB")}
+                      {formatDate(batch[0].created_at)}
                     </span>
                   )}
                   {(() => {

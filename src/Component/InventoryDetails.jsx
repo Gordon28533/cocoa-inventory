@@ -5,6 +5,7 @@ import useDocumentTitle from "../hooks/useDocumentTitle.js";
 import StatusBadge from "./ui/StatusBadge.jsx";
 import StateNotice from "./ui/StateNotice.jsx";
 import "../styles.css";
+import { formatDateTime } from "../utils/formatDate.js";
 
 const getStockVariant = (quantity) => {
   if (quantity <= 10) {
@@ -80,7 +81,7 @@ const InventoryDetails = ({ inventory }) => {
             </tr>
             <tr>
               <th scope="row">Last Updated</th>
-              <td>{item.updated_at ? new Date(item.updated_at).toLocaleString() : "Not available"}</td>
+              <td>{formatDateTime(item.updated_at, "Not available")}</td>
             </tr>
           </tbody>
         </table>

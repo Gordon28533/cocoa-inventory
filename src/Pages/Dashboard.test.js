@@ -144,7 +144,13 @@ describe("Dashboard", () => {
   it("renders dashboard and admin tabs", () => {
     renderDashboard();
 
-    expect(screen.getByText(/Inventory Dashboard/i)).toBeInTheDocument();
+    /* The page heading follows the selected tab rather than being the fixed
+       string "Inventory Dashboard", so this asserts on the <h1> specifically:
+       "Inventory List" is also the tab button's label, and a plain getByText
+       would match both and throw on the ambiguity. */
+    expect(
+      screen.getByRole("heading", { level: 1, name: /Inventory List/i })
+    ).toBeInTheDocument();
     expect(screen.getByText(/Audit Logs/i)).toBeInTheDocument();
     expect(screen.getByText(/Departments/i)).toBeInTheDocument();
   });

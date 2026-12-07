@@ -1,13 +1,49 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Enterprise Inventory System</title>
-    
-</head>
-<body>
-  <div id="root"></div>
-</body>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+    <!-- Colours the browser chrome on Android and the macOS title bar to match
+         the app header, so the page does not end at a stripe of unrelated grey. -->
+    <meta name="theme-color" content="#1b2735" />
+    <meta
+      name="description"
+      content="Inventory and requisition management for Cocoa Marketing Company (Ghana) Ltd."
+    />
+
+    <!-- Internal system: keep it out of search results entirely. -->
+    <meta name="robots" content="noindex, nofollow" />
+
+    <link rel="icon" href="%PUBLIC_URL%/cmc_logo1.jpg" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/cmc_logo1.jpg" />
+
+    <!-- IBM Plex Sans: drawn for dense enterprise data, with unambiguous
+         numerals for a screen full of quantities and item codes.
+
+         preconnect opens the TLS handshake to both font hosts before the CSS
+         that needs them is parsed, which matters most on the slow connections
+         this is actually used over. Three weights only (400/500/600) — each
+         extra weight is another file to fetch, and 600 carries the headings
+         perfectly well, so 700 would buy nothing.
+
+         display=swap means text paints immediately in the fallback face and
+         re-renders when Plex arrives: a brief reflow is a far better failure
+         than a blank screen if the font never loads at all. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=swap"
+    />
+
+    <title>CMC Inventory</title>
+  </head>
+  <body>
+    <noscript>
+      This system needs JavaScript enabled to run. Please enable it in your
+      browser and reload the page.
+    </noscript>
+    <div id="root"></div>
+  </body>
 </html>
