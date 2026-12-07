@@ -10,7 +10,10 @@
 
 // ── Application ───────────────────────────────────────────────────────────────
 
-export const APP_NAME = "Cocoa Inventory";
+/** Product name shown in browser tab titles. Kept as the string users already
+ *  see on screen; changing it here now changes it everywhere, which it did not
+ *  before (useDocumentTitle held a second, conflicting copy). */
+export const APP_NAME = "Enterprise Inventory System";
 
 // ── User roles ────────────────────────────────────────────────────────────────
 // Each entry has a machine-readable `value` (matches the backend role string)
@@ -18,7 +21,7 @@ export const APP_NAME = "Cocoa Inventory";
 
 export const USER_ROLE_OPTIONS = [
   { value: "admin",           label: "Admin" },
-  { value: "user",            label: "Normal Staff" },
+  { value: "user",            label: "Staff" },
   { value: "stores",          label: "Stores Staff" },
   { value: "account",         label: "Branch Account" },
   { value: "hod",             label: "Head of Department (HOD)" },
@@ -42,6 +45,39 @@ export const DEFAULT_PAGE_SIZE = 25;
 
 /** Default reorder-level applied to new inventory items. */
 export const DEFAULT_REORDER_LEVEL = 10;
+
+/**
+ * Units of issue, set on the ITEM when it is added to stock. The requisition
+ * form reads the chosen item's unit rather than asking the requester, so this
+ * list is the single place a unit is picked.
+ */
+export const UNIT_OPTIONS = [
+  "Piece",
+  "Box",
+  "Pack",
+  "Ream",
+  "Carton",
+  "Set",
+  "Bottle",
+  "Roll",
+  "Pair",
+];
+
+/**
+ * Toner and cartridge colours. A cartridge is identified by the printer it
+ * fits plus its colour — without both, two "HP Toner Cartridge" rows are
+ * indistinguishable and a requester cannot ask for the right one.
+ */
+export const TONER_COLOURS = [
+  "Black",
+  "Cyan",
+  "Magenta",
+  "Yellow",
+  "Tri-colour",
+];
+
+/** Categories for which printer model and colour are collected. */
+export const PRINTER_CATEGORIES = ["Toner Stock"];
 
 /**
  * Item type options available in the Type dropdown, keyed by category name.

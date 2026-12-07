@@ -10,6 +10,16 @@ import {
 import { canManageInventory } from "../lib/roles.js";
 import { ensureRequiredFields, hasText, isNonNegativeNumber } from "../lib/validation.js";
 
+/** An optional free-text field: absent, empty, or text within the schema cap. */
+const isOptionalText = (value, max) =>
+  value == null || String(value).trim() === "" || hasText(value, max);
+
+/** Normalise an optional field to trimmed text, or NULL when not supplied. */
+const cleanOptional = (value) => {
+  const text = value == null ? "" : String(value).trim();
+  return text === "" ? null : text;
+};
+
 export function createInventoryRouter({ getDb, requireAuth, requireDatabase, logAudit }) {
   const router = express.Router();
 
@@ -22,7 +32,8 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     try {
       // L-1: Explicit columns
       const [rows] = await db.execute(
-        `SELECT id, name, category, type, quantity, reorder_level, unit, updated_at
+        `SELECT id, name, category, type, quantity, reorder_level, unit,
+                printer_model, colour, updated_at
          FROM inventory ORDER BY name LIMIT ? OFFSET ?`,
         [limit, offset]
       );
@@ -35,7 +46,7 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
 
   router.post("/items", requireAuth, requireDatabase, async (req, res) => {
     const db = getDb();
-    const { id, name, category, type, quantity } = req.body;
+    const { id, name, category, type, quantity, unit, printer_model, colour } = req.body;
 
     if (!canManageInventory(req.user)) {
       return forbidden(res, "Not authorized to add items");
@@ -55,15 +66,35 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
       !hasText(id, 50) ||
       !hasText(name, 100) ||
       !hasText(category, 100) ||
-      !hasText(type, 100)
+      !hasText(type, 100) ||
+      !isOptionalText(unit, 50) ||
+      !isOptionalText(printer_model, 100) ||
+      !isOptionalText(colour, 40)
     ) {
       return badRequest(res, missingFieldError || "Invalid item data");
     }
 
     try {
+      /* unit was in the schema and in the GET projection from the start, but
+         was never accepted here — so every item ever created carried a NULL
+         unit, and anything rendering "5 <unit>" had nothing to render. It is
+         accepted now because the requisition form shows the item's own unit
+         instead of asking the requester to guess one.
+         printer_model and colour are what make one toner cartridge tellable
+         from another. All three are optional: stationery has no printer. */
       await db.execute(
-        "INSERT INTO inventory (id, name, category, type, quantity) VALUES (?, ?, ?, ?, ?)",
-        [id.trim(), name.trim(), category.trim(), type.trim(), quantity]
+        `INSERT INTO inventory (id, name, category, type, quantity, unit, printer_model, colour)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          id.trim(),
+          name.trim(),
+          category.trim(),
+          type.trim(),
+          quantity,
+          cleanOptional(unit),
+          cleanOptional(printer_model),
+          cleanOptional(colour)
+        ]
       );
 
       // H-5: Audit inventory creation
@@ -79,7 +110,10 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
         name: name.trim(),
         category: category.trim(),
         type: type.trim(),
-        quantity
+        quantity,
+        unit: cleanOptional(unit),
+        printer_model: cleanOptional(printer_model),
+        colour: cleanOptional(colour)
       });
     } catch (error) {
       logUnexpectedError(console, "Error adding item", error);

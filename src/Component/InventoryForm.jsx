@@ -7,17 +7,26 @@ import { useAuth } from "../Context/AuthContext.js";
 import StateNotice from "./ui/StateNotice.jsx";
 import BarcodeScanner from "./BarcodeScanner.jsx";
 import { api } from "../utils/api.js";
-import { ITEM_TYPES } from "../config/constants.js";
+import { ITEM_TYPES, PRINTER_CATEGORIES, TONER_COLOURS, UNIT_OPTIONS } from "../config/constants.js";
 
-const EMPTY_ITEM = { id: "", name: "", category: "", type: "", quantity: 0 };
+const EMPTY_ITEM = {
+  id: "", name: "", category: "", type: "", quantity: 0,
+  unit: "", printer_model: "", colour: ""
+};
 
 const normalizeItem = (item = {}) => ({
-  id:       item.id       || "",
-  name:     item.name     || "",
-  category: item.category || "",
-  type:     item.type     || "",
-  quantity: Number(item.quantity) || 0
+  id:            item.id            || "",
+  name:          item.name          || "",
+  category:      item.category      || "",
+  type:          item.type          || "",
+  quantity:      Number(item.quantity) || 0,
+  unit:          item.unit          || "",
+  printer_model: item.printer_model || "",
+  colour:        item.colour        || ""
 });
+
+/** Printer model and colour are only meaningful for toner/cartridge stock. */
+const needsPrinterFields = (category) => PRINTER_CATEGORIES.includes(category);
 
 // All items across every category — used by the barcode scanner lookup
 const ALL_STOCK = [...tonerStock, ...stationeryStock, ...generalStock];
@@ -232,13 +241,21 @@ const InventoryForm = ({
             <select
               id="category"
               value={item.category}
-              onChange={(event) => setItem((current) => ({
-                ...current,
-                category: event.target.value,
-                id:   isEdit ? current.id   : "",
-                name: isEdit ? current.name : "",
-                type: "",          // reset type when category changes
-              }))}
+              onChange={(event) => setItem((current) => {
+                const category = event.target.value;
+                return {
+                  ...current,
+                  category,
+                  id:   isEdit ? current.id   : "",
+                  name: isEdit ? current.name : "",
+                  type: "",          // reset type when category changes
+                  // Drop printer fields when they no longer apply, so a
+                  // stationery item cannot be saved carrying a leftover
+                  // printer model from a toner selection.
+                  printer_model: needsPrinterFields(category) ? current.printer_model : "",
+                  colour:        needsPrinterFields(category) ? current.colour        : "",
+                };
+              })}
               required
               disabled={isSubmitting || isEdit}
               aria-describedby={categoryHelpId}
@@ -355,7 +372,66 @@ const InventoryForm = ({
               Enter the available stock quantity you want recorded for this item.
             </span>
           </div>
+
+          {/* ── Unit of issue ──
+              Set here, on the item, because the unit is a property of the
+              item and not of whoever requests it. The requisition form reads
+              this value instead of offering the requester a guess. */}
+          <div className="form-group">
+            <label htmlFor="unit">Unit of Issue</label>
+            <select
+              id="unit"
+              value={item.unit}
+              onChange={(event) => updateItem("unit", event.target.value)}
+              disabled={isSubmitting}
+            >
+              <option value="">Select unit</option>
+              {UNIT_OPTIONS.map((u) => (
+                <option key={u} value={u}>{u}</option>
+              ))}
+            </select>
+            <span className="field-help">
+              How this item is issued — requesters see this, they do not choose it.
+            </span>
+          </div>
         </div>
+
+        {/* ── Printer model and colour (toner stock only) ── */}
+        {needsPrinterFields(item.category) && (
+          <div className="form-row">
+            <div className="form-group">
+              <label htmlFor="printerModel">Printer Model</label>
+              <input
+                id="printerModel"
+                type="text"
+                placeholder="e.g. HP LaserJet Pro M404"
+                value={item.printer_model}
+                onChange={(event) => updateItem("printer_model", event.target.value)}
+                disabled={isSubmitting}
+                maxLength={100}
+                autoComplete="off"
+              />
+              <span className="field-help">
+                Which printer this cartridge fits.
+              </span>
+            </div>
+
+            <div className="form-group">
+              <label htmlFor="colour">Colour</label>
+              <select
+                id="colour"
+                value={item.colour}
+                onChange={(event) => updateItem("colour", event.target.value)}
+                disabled={isSubmitting}
+              >
+                <option value="">Select colour</option>
+                {TONER_COLOURS.map((c) => (
+                  <option key={c} value={c}>{c}</option>
+                ))}
+              </select>
+            </div>
+          </div>
+        )}
 
         <div className="modal-actions inventory-form__actions">
           <button

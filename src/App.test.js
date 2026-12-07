@@ -164,9 +164,18 @@ describe("App", () => {
 
     render(<App />);
 
-    expect(await screen.findByText(/Unauthorized/i)).toBeInTheDocument();
-    expect(screen.getByText(/Workspace/i)).toBeInTheDocument();
+    /* A non-admin who lands on /admin/users is returned to their own
+       workspace. The "Unauthorized" page it used to show has been removed:
+       because RoleBasedRoute checked the role before the token, that page was
+       also being shown to anyone who simply logged out while on an admin
+       screen. */
+    expect(await screen.findByText(/Dashboard Stub/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Workspace/i })).toBeInTheDocument();
+    expect(screen.queryByText(/Unauthorized/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/User Management/i)).not.toBeInTheDocument();
+
+    // The header names who is signed in, with the role in readable form.
+    expect(screen.getByText(/\(Staff\)/)).toBeInTheDocument();
   });
 
   it("shows the stock alert for stores users after inventory loads", async () => {

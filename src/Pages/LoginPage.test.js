@@ -22,7 +22,9 @@ describe("LoginPage", () => {
     expect(screen.getByRole("heading", { name: /Sign in/i })).toBeInTheDocument();
     // Authentication is by employee number, so the field is "Employee ID".
     expect(screen.getByLabelText(/Employee ID/i)).toBeInTheDocument();
-    expect(screen.getByPlaceholderText("Password")).toBeInTheDocument();
+    // Queried by label, not placeholder: the placeholder used to repeat the
+    // label word for word and has been dropped.
+    expect(screen.getByLabelText("Password")).toBeInTheDocument();
     expect(screen.queryByText(/Go directly to User Management/i)).not.toBeInTheDocument();
     expect(document.title).toBe("Sign In | Enterprise Inventory System");
 
@@ -35,7 +37,7 @@ describe("LoginPage", () => {
   it("toggles password visibility", () => {
     renderLoginPage();
 
-    const passwordInput = screen.getByPlaceholderText("Password");
+    const passwordInput = screen.getByLabelText("Password");
     const toggleButton = screen.getByRole("button", { name: /Show password/i });
 
     expect(passwordInput).toHaveAttribute("type", "password");

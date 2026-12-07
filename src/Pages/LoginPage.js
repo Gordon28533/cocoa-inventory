@@ -12,6 +12,7 @@ const LoginPage = () => {
   const [rememberMe, setRememberMe] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
+  const [helpMessage, setHelpMessage] = useState("");
   const navigate = useNavigate();
   const { login } = useAuth();
   const subtitleId = "login-subtitle";
@@ -65,8 +66,12 @@ const LoginPage = () => {
     }
   };
 
+  /* Was a raw window.alert(), which is the one thing on this page that looks
+     like unfinished work: an OS-styled dialog with the site's hostname in the
+     title, outside the page's own design. The same sentence is now shown
+     inline, announced to screen readers, and dismissible by signing in. */
   const handleForgotPassword = () => {
-    alert("Please contact your IT administrator to reset your password.");
+    setHelpMessage("To reset your password, please contact the IT department.");
   };
 
   return (
@@ -107,6 +112,12 @@ const LoginPage = () => {
             </div>
           )}
 
+          {helpMessage && (
+            <div className="login-help" role="status">
+              {helpMessage}
+            </div>
+          )}
+
           <form onSubmit={handleLogin} aria-label="Login form" aria-describedby={sharedDescription}>
             <div className="form-group">
               <label htmlFor="staffId">Employee ID</label>
@@ -114,7 +125,10 @@ const LoginPage = () => {
                 id="staffId"
                 name="staffId"
                 type="text"
-                placeholder="Employee ID"
+                /* The placeholder repeated the label word for word, which is
+                   wasted space and reads as a template. It now carries the
+                   one thing the label cannot: what an ID looks like. */
+                placeholder="e.g. CMC001"
                 value={staffId}
                 onChange={(e) => setStaffId(e.target.value)}
                 required
@@ -125,8 +139,12 @@ const LoginPage = () => {
             </div>
 
             <div className="form-group">
-              <label htmlFor="password" className="login-password-label">
-                <span>Password</span>
+              {/* The Show/Hide button used to sit INSIDE this <label>, which
+                  made the label describe the button as well as the input —
+                  both answered to the name "Password". A label wraps only the
+                  thing it names; the row is a plain container. */}
+              <div className="login-password-label">
+                <label htmlFor="password">Password</label>
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
@@ -135,12 +153,11 @@ const LoginPage = () => {
                 >
                   {showPassword ? "Hide" : "Show"}
                 </button>
-              </label>
+              </div>
               <input
                 id="password"
                 name="password"
                 type={showPassword ? "text" : "password"}
-                placeholder="Password"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required

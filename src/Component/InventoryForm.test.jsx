@@ -71,12 +71,18 @@ describe("InventoryForm", () => {
     fireEvent.click(screen.getByRole("button", { name: /Add Item/i }));
 
     await waitFor(() => {
+      /* unit, printer_model and colour are part of an item now. General
+         Stock is not a printer category, so the printer fields stay empty
+         and the backend stores them as NULL. */
       expect(api.createItem).toHaveBeenCalledWith({
         id: "GEN-001",
         name: "AIR REFRESHNER",
         category: "General Stock",
         type: "Cleaning & Hygiene",
-        quantity: 7
+        quantity: 7,
+        unit: "",
+        printer_model: "",
+        colour: ""
       });
     });
 
@@ -117,6 +123,11 @@ describe("InventoryForm", () => {
     fireEvent.change(screen.getByLabelText(/Quantity/i), {
       target: { value: "20" }
     });
+    // The unit of issue is recorded against the item, which is what lets the
+    // requisition form show it instead of asking the requester to guess.
+    fireEvent.change(screen.getByLabelText(/Unit of Issue/i), {
+      target: { value: "Box" }
+    });
     fireEvent.click(screen.getByRole("button", { name: /Save Changes/i }));
 
     await waitFor(() => {
@@ -125,7 +136,10 @@ describe("InventoryForm", () => {
         name: "PEN BLUE",
         category: "Stationery Stock",
         type: "Writing Instrument",
-        quantity: 20
+        quantity: 20,
+        unit: "Box",
+        printer_model: "",
+        colour: ""
       });
     });
 

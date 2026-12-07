@@ -225,6 +225,8 @@ export function createDatabaseManager({ env = process.env, logger = console } = 
           unit          VARCHAR(50),
           reorder_level INTEGER      NOT NULL DEFAULT 0,
           description   TEXT,
+          printer_model VARCHAR(100),
+          colour        VARCHAR(40),
           created_at    TIMESTAMP    NOT NULL DEFAULT NOW(),
           updated_at    TIMESTAMP    NOT NULL DEFAULT NOW()
         )
@@ -309,6 +311,15 @@ export function createDatabaseManager({ env = process.env, logger = console } = 
       // shows when the item was actually added instead of when the column was.
       await runIfColumnMissing(db, "inventory",    "updated_at",
         "ALTER TABLE inventory ADD COLUMN updated_at TIMESTAMP NOT NULL DEFAULT NOW()");
+      // Toner and cartridge stock is only identifiable by the printer it fits
+      // and its colour: without these, two rows reading "HP Toner Cartridge"
+      // are indistinguishable, and a requester cannot ask for the right one.
+      // Both are nullable and only collected for toner categories, so existing
+      // stationery and general rows are unaffected.
+      await runIfColumnMissing(db, "inventory",    "printer_model",
+        "ALTER TABLE inventory ADD COLUMN printer_model VARCHAR(100)");
+      await runIfColumnMissing(db, "inventory",    "colour",
+        "ALTER TABLE inventory ADD COLUMN colour VARCHAR(40)");
       await db.execute(
         "UPDATE inventory SET updated_at = created_at WHERE updated_at < created_at",
         []

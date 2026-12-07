@@ -11,12 +11,18 @@ import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
 import { api } from "./utils/api.js";
+import { USER_ROLE_OPTIONS } from "./config/constants.js";
 import "./styles.css";
 
 const getNavLinkClassName = ({ isActive }) => `app-nav__link${isActive ? " app-nav__link--active" : ""}`;
 
+/** Human-readable role name, e.g. "it_manager" -> "IT Manager".
+ *  Falls back to the raw value so an unmapped role still shows something. */
+const roleLabel = (value) =>
+  USER_ROLE_OPTIONS.find((option) => option.value === value)?.label || value || "";
+
 const AppContent = () => {
-  const { token, role, currentPath, logout, isAuthChecked, errorMsg } = useAuth();
+  const { token, role, user, staffId, currentPath, logout, isAuthChecked, errorMsg } = useAuth();
   const [inventory, setInventory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
@@ -100,6 +106,14 @@ const AppContent = () => {
                 <img src="/enterprise-ims-logo.svg" alt="Enterprise Inventory System Logo" className="logo" />
                 <div className="header-text">
                   <h1>Enterprise Inventory System</h1>
+                  {/* Who am I signed in as — the name and role were already in
+                      the session but were never shown anywhere on screen. */}
+                  <p className="header-identity">
+                    <span className="header-identity__name">{user || staffId}</span>
+                    {role && role !== "guest" && (
+                      <span className="header-identity__role"> ({roleLabel(role)})</span>
+                    )}
+                  </p>
                 </div>
                 <button
                   type="button"
@@ -159,10 +173,14 @@ const AppContent = () => {
                 path="/inventory/:id"
                 element={token ? <InventoryDetails inventory={inventory} /> : <Navigate to="/" />}
               />
+              {/* RoleBasedRoute sends signed-out visitors to /login and
+                  signed-in-but-unentitled ones to their own workspace. The
+                  former /unauthorized page has been removed: it was being
+                  shown to people who had simply logged out. */}
               <Route
                 path="/admin/users"
                 element={
-                  <RoleBasedRoute allowedRoles={["admin"]} redirectTo="/unauthorized">
+                  <RoleBasedRoute allowedRoles={["admin"]}>
                     <AdminAddUser />
                   </RoleBasedRoute>
                 }
@@ -170,20 +188,12 @@ const AppContent = () => {
               <Route
                 path="/audit-logs"
                 element={
-                  <RoleBasedRoute allowedRoles={["admin"]} redirectTo="/unauthorized">
+                  <RoleBasedRoute allowedRoles={["admin"]}>
                     <AuditLogViewer />
                   </RoleBasedRoute>
                 }
               />
-              <Route
-                path="/unauthorized"
-                element={
-                  <div className="page-message-card">
-                    <h2>Unauthorized</h2>
-                    <p>You do not have permission to access this page.</p>
-                  </div>
-                }
-              />
+              <Route path="/unauthorized" element={<Navigate to={token ? "/dashboard" : "/login"} replace />} />
               <Route path="/change-password" element={token ? <ChangePasswordPage /> : <Navigate to="/" />} />
               <Route path="*" element={token ? <Navigate to={currentPath} /> : <Navigate to="/" />} />
             </Routes>

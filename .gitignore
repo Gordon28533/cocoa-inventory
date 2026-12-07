@@ -15,6 +15,9 @@
 .DS_Store
 .idea/
 .vscode/*.log
+# Machine-local agent settings. Ignored because settings.local.json records
+# approved shell commands verbatim, and those can embed API keys.
+.claude/
 *.tmp
 *.bak
 .env

@@ -1,6 +1,11 @@
 import { useEffect } from "react";
+import { APP_NAME } from "../config/constants.js";
 
-const APP_NAME = "Enterprise Inventory System";
+/* APP_NAME used to be declared here as well as in config/constants.js, with a
+   DIFFERENT value — the constant said "Cocoa Inventory" while every browser
+   tab said "Enterprise Inventory System". The constants file was the dead one,
+   so renaming the product there changed nothing on screen. One definition now,
+   imported, exactly as that file's own header asks. */
 
 const buildDocumentTitle = (pageTitle) => {
   const normalizedTitle = String(pageTitle || "").trim();

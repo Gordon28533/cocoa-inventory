@@ -10,16 +10,28 @@ const sanitizeQuantity = (raw) => {
   return Number.isFinite(n) && n >= 1 ? n : 1;
 };
 
-const UNIT_OPTIONS = ["Each", "Box", "Pack", "Set", "Ream", "Carton", "Piece"];
+/* The unit of measurement is a property of the ITEM, not of the request — a
+   ream of paper is a ream whoever asks for it. It used to be a free dropdown
+   of seven hardcoded options defaulting to "Each", unrelated to the chosen
+   item, and createRequisition never sent it, so whatever the requester picked
+   was silently discarded. It is now read from inventory.unit and shown
+   read-only. An item with no unit recorded displays the placeholder below,
+   which is a prompt to fix the item rather than a box for the requester. */
+const UNIT_UNKNOWN = "—";
 
-const emptyRow = () => ({ _key: Date.now() + Math.random(), itemId: "", quantity: 1, unit: "Each" });
+const unitFor = (item) => (item?.unit ? String(item.unit) : UNIT_UNKNOWN);
+
+const newRow = (itemId) => ({ _key: Date.now() + Math.random(), itemId, quantity: 1 });
+
+/** Most search results rendered at once. */
+const RESULT_LIMIT = 60;
 
 const RequisitionForm = ({ inventory, setNotification }) => {
   const [step, setStep] = useState(1);
   const [departmentId, setDepartmentId] = useState("");
   const [purpose, setPurpose] = useState("");
   const [isItItem, setIsItItem] = useState(false);
-  const [itemRows, setItemRows] = useState([emptyRow()]);
+  const [itemRows, setItemRows] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("");
   const [isLoading, setIsLoading] = useState(false);
@@ -48,20 +60,41 @@ const RequisitionForm = ({ inventory, setNotification }) => {
     [inventory]
   );
 
+  /* The requester's own department. A requisition for any other department is
+     rejected on submit, so when the session carries a department there is
+     nothing to choose and the field is shown as a fact, not a dropdown of
+     options that cannot be used. The dropdown survives only for an account
+     with no department on record. */
+  const ownDepartment = useMemo(
+    () => departments.find((d) => String(d.id) === String(userDeptId)) || null,
+    [departments, userDeptId]
+  );
+
   const filteredInventory = useMemo(() => {
     let items = inventory;
     if (categoryFilter) items = items.filter((i) => i.category === categoryFilter);
     if (searchTerm) {
       const q = searchTerm.toLowerCase();
+      /* Printer model and colour are searchable too: the usual way someone
+         looks for toner is by the printer it belongs to ("M404") or the
+         colour ("cyan"), not by the cartridge's catalogue name. */
       items = items.filter(
         (i) =>
           i.name?.toLowerCase().includes(q) ||
           i.category?.toLowerCase().includes(q) ||
-          i.type?.toLowerCase().includes(q)
+          i.type?.toLowerCase().includes(q) ||
+          i.printer_model?.toLowerCase().includes(q) ||
+          i.colour?.toLowerCase().includes(q)
       );
     }
     return items;
   }, [inventory, searchTerm, categoryFilter]);
+
+  /* Cap what is rendered so an unfiltered catalogue cannot put hundreds of
+     rows on screen; the count line tells the requester when the list is
+     truncated so they know to narrow the search rather than assuming the
+     missing items do not exist. */
+  const visibleResults = useMemo(() => filteredInventory.slice(0, RESULT_LIMIT), [filteredInventory]);
 
   const filledRows = itemRows.filter((r) => r.itemId);
 
@@ -88,20 +121,29 @@ const RequisitionForm = ({ inventory, setNotification }) => {
     );
   };
 
-  const addRow = () => setItemRows((rows) => [...rows, emptyRow()]);
-
-  const removeRow = (key) => {
+  /* Adding an item is now driven by the search results, not by spawning a
+     blank row and hunting through a dropdown. A second click on an item
+     already in the list is reported rather than silently duplicating it or
+     quietly changing a quantity the requester typed. */
+  const addItem = (itemId) => {
+    let alreadyAdded = false;
     setItemRows((rows) => {
-      const next = rows.filter((r) => r._key !== key);
-      return next.length ? next : [emptyRow()];
+      if (rows.some((r) => r.itemId === itemId)) {
+        alreadyAdded = true;
+        return rows;
+      }
+      return [...rows, newRow(itemId)];
     });
+    if (alreadyAdded) showNotification("That item is already in your list below.", 2000);
   };
+
+  const removeRow = (key) => setItemRows((rows) => rows.filter((r) => r._key !== key));
 
   const resetForm = () => {
     setStep(1);
     setPurpose("");
     setIsItItem(false);
-    setItemRows([emptyRow()]);
+    setItemRows([]);
     setSearchTerm("");
     setCategoryFilter("");
     setDeptError("");
@@ -219,23 +261,32 @@ const RequisitionForm = ({ inventory, setNotification }) => {
               <section className="rq-section">
                 <h3 className="rq-section__title">Requisition Details</h3>
                 <div className="rq-details-grid">
-                  {/* Department */}
+                  {/* Department — identified from the signed-in user */}
                   <div className="form-group">
                     <label htmlFor="rq-dept">Department</label>
-                    <select
-                      id="rq-dept"
-                      value={departmentId}
-                      onChange={handleDeptChange}
-                      required
-                      className={deptError ? "field-error" : ""}
-                      aria-invalid={Boolean(deptError)}
-                    >
-                      <option value="">Select department</option>
-                      {departments.map((d) => (
-                        <option key={d.id} value={d.id}>{d.name}</option>
-                      ))}
-                    </select>
-                    {deptError && <span className="field-help" style={{ color: "var(--color-danger)" }}>{deptError}</span>}
+                    {ownDepartment ? (
+                      <>
+                        <p id="rq-dept" className="rq-readonly-field">{ownDepartment.name}</p>
+                        <span className="field-help">Taken from your staff record.</span>
+                      </>
+                    ) : (
+                      <>
+                        <select
+                          id="rq-dept"
+                          value={departmentId}
+                          onChange={handleDeptChange}
+                          required
+                          className={deptError ? "field-error" : ""}
+                          aria-invalid={Boolean(deptError)}
+                        >
+                          <option value="">Select department</option>
+                          {departments.map((d) => (
+                            <option key={d.id} value={d.id}>{d.name}</option>
+                          ))}
+                        </select>
+                        {deptError && <span className="field-help" style={{ color: "var(--color-danger)" }}>{deptError}</span>}
+                      </>
+                    )}
                   </div>
 
                   {/* Purpose */}
@@ -282,8 +333,13 @@ const RequisitionForm = ({ inventory, setNotification }) => {
           {/* ── STEP 2 ───────────────────────────────────── */}
           {step === 2 && (
             <>
+              {/* Search now shows what it found. Previously this box filtered
+                  the <option> list hidden inside each row's dropdown, so
+                  typing produced no visible change anywhere on the page and
+                  the search looked broken — which is exactly what the
+                  reviewers reported. */}
               <section className="rq-section">
-                <h3 className="rq-section__title">Item Selection</h3>
+                <h3 className="rq-section__title">Find Items</h3>
                 <div className="rq-filters">
                   <div className="rq-search-wrap">
                     <svg className="rq-search-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
@@ -292,7 +348,7 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                     </svg>
                     <input
                       type="text"
-                      placeholder="Search"
+                      placeholder="Search items by name, category or type"
                       value={searchTerm}
                       onChange={(e) => setSearchTerm(e.target.value)}
                       className="rq-search"
@@ -311,84 +367,102 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                     ))}
                   </select>
                 </div>
+
+                <p className="rq-results-count" aria-live="polite">
+                  {filteredInventory.length === 0
+                    ? "No items match your search."
+                    : `${filteredInventory.length} item${filteredInventory.length === 1 ? "" : "s"} found${visibleResults.length < filteredInventory.length ? ` — showing the first ${visibleResults.length}` : ""}.`}
+                </p>
+
+                <ul className="rq-results" aria-label="Search results">
+                  {visibleResults.map((item) => {
+                    const added = itemRows.some((r) => r.itemId === item.id);
+                    const outOfStock = Number(item.quantity) <= 0;
+                    return (
+                      <li key={item.id} className="rq-result">
+                        <div className="rq-result__text">
+                          <span className="rq-result__name">{item.name}</span>
+                          <span className="rq-result__meta">
+                            {[item.colour, item.printer_model, item.category, item.type]
+                              .filter(Boolean)
+                              .join(" · ")}
+                            {" — "}
+                            {outOfStock ? "out of stock" : `${item.quantity} ${unitFor(item)} available`}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary rq-result__add"
+                          onClick={() => addItem(item.id)}
+                          disabled={added || outOfStock}
+                        >
+                          {added ? "Added" : "Add"}
+                        </button>
+                      </li>
+                    );
+                  })}
+                </ul>
               </section>
 
               <section className="rq-section">
-                <div className="rq-items-header">
-                  <h3 className="rq-section__title">Add Items</h3>
-                  <button type="button" className="btn btn-primary rq-add-btn" onClick={addRow}>
-                    Add
-                  </button>
-                </div>
+                <h3 className="rq-section__title">Your Items</h3>
 
-                <div className="rq-table-wrap">
-                  <table className="rq-table">
-                    <thead>
-                      <tr>
-                        <th>Item</th>
-                        <th>Quantity</th>
-                        <th>Unit</th>
-                        <th aria-label="Remove"></th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {itemRows.map((row) => {
-                        const selectedInv = inventory.find((i) => i.id === row.itemId);
-                        const maxQty = selectedInv?.quantity ?? 9999;
-                        return (
-                          <tr key={row._key}>
-                            <td>
-                              <select
-                                value={row.itemId}
-                                onChange={(e) => updateRow(row._key, "itemId", e.target.value)}
-                                className="rq-select"
-                                aria-label="Select item"
-                              >
-                                <option value="">— select item —</option>
-                                {filteredInventory.map((i) => (
-                                  <option key={i.id} value={i.id}>{i.name}</option>
-                                ))}
-                              </select>
-                            </td>
-                            <td>
-                              <input
-                                type="number"
-                                min={1}
-                                max={maxQty}
-                                value={row.quantity}
-                                onChange={(e) => updateRow(row._key, "quantity", e.target.value)}
-                                className="rq-qty"
-                                aria-label="Quantity"
-                              />
-                            </td>
-                            <td>
-                              <select
-                                value={row.unit}
-                                onChange={(e) => updateRow(row._key, "unit", e.target.value)}
-                                className="rq-select"
-                                aria-label="Unit"
-                              >
-                                {UNIT_OPTIONS.map((u) => (
-                                  <option key={u} value={u}>{u}</option>
-                                ))}
-                              </select>
-                            </td>
-                            <td>
-                              <button
-                                type="button"
-                                className="rq-remove-btn"
-                                onClick={() => removeRow(row._key)}
-                                aria-label="Remove row"
-                              >
-                                ×
-                              </button>
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
+                {itemRows.length === 0 ? (
+                  <p className="rq-summary__empty">
+                    Nothing added yet. Search above and press Add on the items you need.
+                  </p>
+                ) : (
+                  <div className="rq-table-wrap">
+                    <table className="rq-table">
+                      <thead>
+                        <tr>
+                          <th>Item</th>
+                          <th>Quantity</th>
+                          <th>Unit</th>
+                          <th>Available</th>
+                          <th aria-label="Remove"></th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {itemRows.map((row) => {
+                          const item = inventory.find((i) => i.id === row.itemId);
+                          const maxQty = item?.quantity ?? 9999;
+                          const over = Number(row.quantity) > maxQty;
+                          return (
+                            <tr key={row._key}>
+                              <td>{item?.name ?? row.itemId}</td>
+                              <td>
+                                <input
+                                  type="number"
+                                  min={1}
+                                  max={maxQty}
+                                  value={row.quantity}
+                                  onChange={(e) => updateRow(row._key, "quantity", e.target.value)}
+                                  className={`rq-qty${over ? " field-error" : ""}`}
+                                  aria-invalid={over}
+                                  aria-label={`Quantity of ${item?.name ?? row.itemId}`}
+                                />
+                              </td>
+                              {/* Read-only: the unit belongs to the item */}
+                              <td className="rq-unit-cell">{unitFor(item)}</td>
+                              <td>{maxQty}</td>
+                              <td>
+                                <button
+                                  type="button"
+                                  className="rq-remove-btn"
+                                  onClick={() => removeRow(row._key)}
+                                  aria-label={`Remove ${item?.name ?? row.itemId}`}
+                                >
+                                  ×
+                                </button>
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
               </section>
 
               <div className="rq-step-nav">
@@ -412,7 +486,7 @@ const RequisitionForm = ({ inventory, setNotification }) => {
                 return (
                   <li key={row._key} className="rq-summary__item">
                     <span className="rq-summary__name">{inv?.name ?? row.itemId}</span>
-                    <span className="rq-summary__qty">{row.quantity} {row.unit}</span>
+                    <span className="rq-summary__qty">{row.quantity} {unitFor(inv)}</span>
                   </li>
                 );
               })}

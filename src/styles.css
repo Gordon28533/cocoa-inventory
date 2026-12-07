@@ -138,6 +138,17 @@ select:focus-visible {
   margin: 0;
 }
 
+/* Signed-in identity, e.g. "Betty (IT Manager)". The name carries the weight;
+   the role sits back so the pair reads as one line rather than two labels. */
+.header-identity__name {
+  font-weight: 600;
+}
+
+.header-identity__role {
+  font-weight: 400;
+  opacity: 0.85;
+}
+
 .app-shell-controls {
   display: flex;
   align-items: center;
@@ -441,6 +452,20 @@ select:focus-visible {
 .login-error {
   margin-bottom: 16px;
   text-align: left;
+}
+
+/* Informational, not a failure — distinct from .login-error so "contact IT to
+   reset your password" does not read as though something went wrong. */
+.login-help {
+  margin-bottom: 16px;
+  padding: 10px 12px;
+  text-align: left;
+  font-size: 13px;
+  color: var(--color-text);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-primary, #1e5fa8);
+  border-radius: var(--radius-md);
 }
 
 /* Responsive: hide left panel on small screens */
@@ -2238,6 +2263,79 @@ tr:hover {
   font-size: 14px;
 }
 
+/* Search results — the list the search box actually populates. */
+.rq-results-count {
+  font-size: 13px;
+  color: var(--color-text-muted);
+  margin: 12px 0 8px;
+}
+
+.rq-results {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 320px;
+  overflow-y: auto;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.rq-results:empty {
+  display: none;
+}
+
+.rq-result {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.rq-result:last-child {
+  border-bottom: none;
+}
+
+.rq-result__text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.rq-result__name {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.rq-result__meta {
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.rq-result__add {
+  flex-shrink: 0;
+  padding: 6px 14px;
+  font-size: 13px;
+}
+
+/* The unit is derived from the item, so it reads as data, not an input. */
+.rq-unit-cell {
+  color: var(--color-text-muted);
+}
+
+/* A field whose value is known from the user's own record. */
+.rq-readonly-field {
+  margin: 0;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-weight: 600;
+  background: var(--color-surface-muted);
+  border: 1.5px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
 /* Table */
 .rq-table-wrap {
   overflow-x: auto;
@@ -2567,8 +2665,11 @@ tr:hover {
     text-align: left;
   }
 
-  header h1 {
-    font-size: 2rem;
+  /* Scoped to .app-header. As a bare `header h1` this reached every <header>
+     in the app — the same leak that was fixed for the desktop rules above but
+     left behind here, so stock-alert group headings jumped to 2rem on mobile. */
+  .app-header h1 {
+    font-size: 1.35rem;
   }
 
   .app-nav-toggle {
