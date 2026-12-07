@@ -229,13 +229,19 @@ select:focus-visible {
 }
 
 .logo {
-  width: 32px;
+  /* Same correction as the sign-in mark: fix the height, let the width follow
+     the artwork. Forcing the 660x300 logo into a 32px square flattened it into
+     an unreadable smear. */
   height: 32px;
-  transition: transform 0.3s ease;
-}
-
-.logo:hover {
-  transform: scale(1.04);
+  width: auto;
+  max-width: 140px;
+  object-fit: contain;
+  /* The mark is a JPEG with a white ground sitting on the dark header, so it
+     would otherwise show as a white block. A small amount of radius keeps that
+     ground reading as a deliberate plate rather than a mistake. */
+  background: #fff;
+  padding: var(--space-1);
+  border-radius: var(--radius-sm);
 }
 
 .header-text {
@@ -395,20 +401,15 @@ select:focus-visible {
   max-width: 340px;
 }
 
-.login-panel__icon {
-  margin-bottom: var(--space-6);
-}
-
-.login-panel__icon svg {
-  width: 56px;
-  height: 56px;
-}
+/* .login-panel__icon and its svg rule lived here. The element they styled was
+   stock four-square template decoration and has been removed, so the rules go
+   with it rather than lingering as dead selectors. */
 
 .login-panel__tagline {
   font-size: var(--text-2xl);
   font-weight: var(--weight-semibold);
-  line-height: 1.4;
-  color: white;
+  line-height: var(--leading-tight);
+  color: #fff;
   margin: 0;
 }
 
@@ -434,13 +435,15 @@ select:focus-visible {
 }
 
 .login-logo img {
-  width: 64px;
-  height: 64px;
-  transition: transform 0.3s ease;
-}
-
-.login-logo img:hover {
-  transform: scale(1.05);
+  /* The placeholder this replaced was a square 1:1 icon, so the rule set both
+     width and height to 64px. The real CMC mark is 660x300 — squaring it
+     crushed the artwork to 29% of its width and it read on screen as an empty
+     gap. Height is fixed and width follows the artwork, with a ceiling so an
+     unusually wide future logo cannot burst the card. */
+  height: 52px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
 }
 
 .login-brand {

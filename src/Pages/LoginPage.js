@@ -83,17 +83,14 @@ const LoginPage = () => {
         <span className="login-diamond login-diamond--2" />
         <span className="login-diamond login-diamond--3" />
         <span className="login-diamond login-diamond--4" />
+        {/* The four-square SVG that sat here was stock template decoration
+            standing in for a brand mark. The real mark is on the sign-in card
+            where it belongs, so this panel carries one true sentence instead
+            of a meaningless icon. */}
         <div className="login-panel__copy">
-          <div className="login-panel__icon">
-            <svg viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
-              <rect x="4" y="4" width="18" height="18" rx="2" fill="white" fillOpacity="0.9"/>
-              <rect x="26" y="4" width="18" height="18" rx="2" fill="white" fillOpacity="0.6"/>
-              <rect x="4" y="26" width="18" height="18" rx="2" fill="white" fillOpacity="0.6"/>
-              <rect x="26" y="26" width="18" height="18" rx="2" fill="white" fillOpacity="0.3"/>
-            </svg>
-          </div>
           <p className="login-panel__tagline">
-            Empowering your enterprise with efficient inventory management.
+            Stock levels, requisitions and approvals<br />
+            for every CMC department.
           </p>
         </div>
       </div>
