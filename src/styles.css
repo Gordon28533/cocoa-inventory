@@ -230,8 +230,13 @@ select:focus-visible {
 
 .logo {
   /* The seal is square and transparent outside its ring, so a fixed height
-     gives an exact square and 50% radius gives a true circle. */
-  height: 36px;
+     gives an exact square and 50% radius gives a true circle.
+
+     44 rather than 36 because box-sizing is border-box globally: the padding
+     below eats INTO the height, so a 36px box renders a 28px seal, at which
+     size the text around the ring degrades to a grey smudge. 44 leaves a 36px
+     seal, which reads, and still fits the two-line header text block. */
+  height: 44px;
   width: auto;
   object-fit: contain;
   /* On a white disc rather than bare on the navy. The mark is dark brown on
