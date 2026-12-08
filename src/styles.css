@@ -229,19 +229,19 @@ select:focus-visible {
 }
 
 .logo {
-  /* Same correction as the sign-in mark: fix the height, let the width follow
-     the artwork. Forcing the 660x300 logo into a 32px square flattened it into
-     an unreadable smear. */
-  height: 32px;
+  /* The seal is square and transparent outside its ring, so a fixed height
+     gives an exact square and 50% radius gives a true circle. */
+  height: 36px;
   width: auto;
-  max-width: 140px;
   object-fit: contain;
-  /* The mark is a JPEG with a white ground sitting on the dark header, so it
-     would otherwise show as a white block. A small amount of radius keeps that
-     ground reading as a deliberate plate rather than a mistake. */
+  /* On a white disc rather than bare on the navy. The mark is dark brown on
+     transparent; against this header it loses almost all its contrast and
+     reads as a brown smudge at this size. The disc restores the contrast the
+     artwork was drawn for, and on a circular seal it reads as a badge rather
+     than as a patch stuck behind the logo. */
   background: #fff;
   padding: var(--space-1);
-  border-radius: var(--radius-sm);
+  border-radius: 50%;
 }
 
 .header-text {
@@ -435,12 +435,12 @@ select:focus-visible {
 }
 
 .login-logo img {
-  /* The placeholder this replaced was a square 1:1 icon, so the rule set both
-     width and height to 64px. The real CMC mark is 660x300 — squaring it
-     crushed the artwork to 29% of its width and it read on screen as an empty
-     gap. Height is fixed and width follows the artwork, with a ceiling so an
-     unusually wide future logo cannot burst the card. */
-  height: 52px;
+  /* Height fixed, width following the artwork, with a ceiling so a future
+     logo of different proportions cannot burst the card. The seal carries
+     text around its ring, so it is given more room here than in the header —
+     this is the one screen with space for it to be read rather than just
+     recognised. No plate: the card behind it is already white. */
+  height: 72px;
   width: auto;
   max-width: 100%;
   object-fit: contain;

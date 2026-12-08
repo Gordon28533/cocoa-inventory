@@ -15,8 +15,10 @@
     <!-- Internal system: keep it out of search results entirely. -->
     <meta name="robots" content="noindex, nofollow" />
 
-    <link rel="icon" href="%PUBLIC_URL%/cmc_logo1.jpg" />
-    <link rel="apple-touch-icon" href="%PUBLIC_URL%/cmc_logo1.jpg" />
+    <!-- Sized per use rather than one oversized image reused everywhere: a
+         64px icon for the browser tab, 180px for an iOS home-screen shortcut. -->
+    <link rel="icon" type="image/png" href="%PUBLIC_URL%/favicon-cmc.png" />
+    <link rel="apple-touch-icon" href="%PUBLIC_URL%/apple-touch-icon.png" />
 
     <!-- IBM Plex Sans: drawn for dense enterprise data, with unambiguous
          numerals for a screen full of quantities and item codes.

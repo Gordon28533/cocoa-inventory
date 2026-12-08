@@ -13,10 +13,10 @@
 /** Product name shown in browser tab titles and the app header.
  *
  *  Was "Enterprise Inventory System" — scaffolding, not a decision. The repo
- *  is cocoa-inventory, the departments are CMC's, public/cmc_logo1.jpg has sat
- *  there since July 2025, and the generic SVG that displaced it was added in
- *  June 2026. This is one company's internal system, so it carries that
- *  company's name.
+ *  is cocoa-inventory, the departments are CMC's, and a copy of the company
+ *  logo had been sitting unused in public/ since July 2025 while a generic
+ *  placeholder SVG added in June 2026 took its place on screen. This is one
+ *  company's internal system, so it carries that company's name and seal.
  *
  *  Changing it here changes it everywhere (useDocumentTitle imports this one
  *  definition), so renaming the system is a one-line edit. */
@@ -26,9 +26,15 @@ export const APP_NAME = "CMC Inventory";
  *  rather than just what it is — the sign-in page and printed documents. */
 export const ORG_NAME = "Cocoa Marketing Company (Ghana) Ltd";
 
-/** The real mark. Kept as a constant so there is one path to change if the
- *  company ever reissues its logo. */
-export const APP_LOGO = "/cmc_logo1.jpg";
+/** The company seal. Kept as a constant so there is one path to change if CMC
+ *  ever reissues its mark.
+ *
+ *  Supplied as a 1080px JPEG on a white ground. Processed to a 128px PNG with
+ *  the area OUTSIDE the brown ring made transparent — safe to flood-fill
+ *  because that ring is a closed curve, so the white cocoa beans inside it are
+ *  untouched. Trimmed to the artwork, squared, and quantised: 171 KB to 7 KB,
+ *  which matters on the connections this is actually used over. */
+export const APP_LOGO = "/cmc-logo.png";
 
 // ── User roles ────────────────────────────────────────────────────────────────
 // Each entry has a machine-readable `value` (matches the backend role string)
