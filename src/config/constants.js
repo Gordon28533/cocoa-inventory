@@ -82,6 +82,11 @@ export const UNIT_OPTIONS = [
   "Bottle",
   "Roll",
   "Pair",
+  // Most of the stationery catalogue is bound record books and printed form
+  // pads. Issuing those "per piece" loses the distinction the storekeeper
+  // actually counts in, so both are first-class units.
+  "Book",
+  "Pad",
 ];
 
 /**

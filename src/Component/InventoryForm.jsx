@@ -28,6 +28,28 @@ const normalizeItem = (item = {}) => ({
 /** Printer model and colour are only meaningful for toner/cartridge stock. */
 const needsPrinterFields = (category) => PRINTER_CATEGORIES.includes(category);
 
+/**
+ * The fields a catalogue pick settles.
+ *
+ * Type and unit of issue are properties of the item itself, not of the person
+ * recording it, so choosing the item should answer them. The storekeeper
+ * corrects the rare exception instead of re-entering the rule 99 times.
+ *
+ * Every field is always given a value — including "" — so switching from one
+ * item to another cannot leave the previous item's type or unit behind.
+ */
+const fieldsFromStock = (stockItem) => ({
+  id:       stockItem.id,
+  name:     stockItem.name,
+  category: stockItem.category,
+  type:     stockItem.type || "",
+  unit:     stockItem.unit || "",
+});
+
+/** Clearing the item selection clears what the item answered, but not the
+ *  category, which is the user's own choice and filters the list. */
+const CLEARED_ITEM_FIELDS = { id: "", name: "", type: "", unit: "" };
+
 // All items across every category — used by the barcode scanner lookup
 const ALL_STOCK = [...tonerStock, ...stationeryStock, ...generalStock];
 
@@ -134,14 +156,7 @@ const InventoryForm = ({
     const match = ALL_STOCK.find((s) => s.id === code);
 
     if (match) {
-      setItem((current) => ({
-        ...current,
-        id:       match.id,
-        name:     match.name,
-        category: match.category,
-        // Reset type so user picks from the now-correct options
-        type: "",
-      }));
+      setItem((current) => ({ ...current, ...fieldsFromStock(match) }));
       setMessage(`✓ Barcode matched: ${match.id} — ${match.name}`);
     } else {
       // Unknown barcode — fill ID field, detect category from prefix
@@ -151,7 +166,9 @@ const InventoryForm = ({
         id:       rawCode.trim(),
         name:     "",
         category: detectedCategory || current.category,
+        // Nothing is known about this code, so nothing is claimed about it.
         type:     "",
+        unit:     "",
       }));
       setMessage(
         `Barcode "${rawCode.trim()}" not found in stock list. ` +
@@ -160,12 +177,21 @@ const InventoryForm = ({
     }
   };
 
-  // ── Name field: sync Item ID when user selects a name from the datalist ────
+  // ── Name field: picking a catalogue name settles ID, type and unit ─────────
   const handleNameChange = (event) => {
-    const val   = event.target.value;
+    const val = event.target.value;
+
+    // In edit mode the record's identity is already fixed and the ID field is
+    // read-only, so a name that happens to match the catalogue must not
+    // re-stamp the ID, type or unit of the item being edited.
+    if (isEdit) {
+      updateItem("name", val);
+      return;
+    }
+
     const match = stockOptions.find((s) => s.name === val);
     if (match) {
-      setItem((current) => ({ ...current, name: match.name, id: match.id }));
+      setItem((current) => ({ ...current, ...fieldsFromStock(match) }));
     } else {
       updateItem("name", val);
     }
@@ -248,7 +274,10 @@ const InventoryForm = ({
                   category,
                   id:   isEdit ? current.id   : "",
                   name: isEdit ? current.name : "",
-                  type: "",          // reset type when category changes
+                  // A new category clears the item, so it clears what the item
+                  // answered: the old type is not even a valid option now.
+                  type: "",
+                  unit: "",
                   // Drop printer fields when they no longer apply, so a
                   // stationery item cannot be saved carrying a leftover
                   // printer model from a toner selection.
@@ -283,8 +312,7 @@ const InventoryForm = ({
                   const selected = stockOptions.find((s) => s.id === event.target.value);
                   setItem((current) => ({
                     ...current,
-                    id:   selected ? selected.id   : "",
-                    name: selected ? selected.name : "",
+                    ...(selected ? fieldsFromStock(selected) : CLEARED_ITEM_FIELDS),
                   }));
                 }}
                 required
@@ -350,6 +378,10 @@ const InventoryForm = ({
                 disabled={isSubmitting || !item.category}
               />
             )}
+            <span className="field-help">
+              Filled in from the item you pick — change it if this one is an
+              exception.
+            </span>
           </div>
         </div>
 
