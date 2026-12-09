@@ -127,11 +127,38 @@ const InventoryForm = ({
     return [];
   }, [item.category]);
 
-  // Type options for the currently-selected category
-  const typeOptions = useMemo(
-    () => ITEM_TYPES[item.category] || [],
-    [item.category]
+  /**
+   * What the Item ID and Item Name boxes suggest.
+   *
+   * Once a category is chosen the suggestions are that category's items and
+   * nothing else — narrowing the list is the whole point of choosing one.
+   * Before that, searching the full catalogue beats suggesting nothing: the
+   * match fills the category in for you.
+   */
+  const searchPool = useMemo(
+    () => (item.category ? stockOptions : ALL_STOCK),
+    [item.category, stockOptions]
   );
+
+  /**
+   * Suggested types. Scoped to the category when there is one; otherwise every
+   * type we know, de-duplicated ("Other" appears under all three categories).
+   * These are suggestions only — the field accepts a type that is not listed.
+   */
+  const typeOptions = useMemo(() => {
+    if (item.category) return ITEM_TYPES[item.category] || [];
+    return [...new Set(Object.values(ITEM_TYPES).flat())];
+  }, [item.category]);
+
+  /**
+   * Match what was typed against the pool. Case and stray spaces are ignored
+   * because the catalogue is in capitals and nobody types "STA-040" exactly.
+   */
+  const findInPool = (pick, value) => {
+    const needle = value.trim().toLowerCase();
+    if (!needle) return undefined;
+    return searchPool.find((s) => pick(s).toLowerCase() === needle);
+  };
 
   const updateItem = (field, value) => {
     setItem((current) => ({ ...current, [field]: value }));
@@ -177,7 +204,7 @@ const InventoryForm = ({
     }
   };
 
-  // ── Name field: picking a catalogue name settles ID, type and unit ─────────
+  // ── Name field: typing or picking a catalogue name settles the rest ────────
   const handleNameChange = (event) => {
     const val = event.target.value;
 
@@ -189,11 +216,28 @@ const InventoryForm = ({
       return;
     }
 
-    const match = stockOptions.find((s) => s.name === val);
+    const match = findInPool((s) => s.name, val);
     if (match) {
       setItem((current) => ({ ...current, ...fieldsFromStock(match) }));
     } else {
       updateItem("name", val);
+    }
+  };
+
+  // ── Item ID field: typing a known ID settles the rest, same as the name ────
+  const handleIdChange = (event) => {
+    const val = event.target.value;
+    const match = findInPool((s) => s.id, val);
+    if (match) {
+      setItem((current) => ({ ...current, ...fieldsFromStock(match) }));
+    } else if (!val.trim()) {
+      // Emptying the box withdraws everything that pick had answered, so a
+      // half-erased entry cannot carry the last item's name, type or unit.
+      setItem((current) => ({ ...current, ...CLEARED_ITEM_FIELDS }));
+    } else {
+      // A partly-typed or unrecognised ID is still allowed through: that is
+      // how an item the catalogue has never seen gets added.
+      updateItem("id", val);
     }
   };
 
@@ -295,35 +339,36 @@ const InventoryForm = ({
               <option value="General Stock">General Stock</option>
             </select>
             <span id={categoryHelpId} className="field-help">
-              Choose a stock category first to unlock the matching item IDs.
+              Narrows the item suggestions below to that category. Leave it and
+              pick an item, and the category fills itself in.
             </span>
           </div>
 
-          {/* ── Item ID ── */}
+          {/* ── Item ID (type to search) ── */}
           <div className="form-group">
             <label htmlFor="itemId">Item ID *</label>
             {isEdit ? (
               <input id="itemId" type="text" value={item.id} readOnly disabled />
             ) : (
-              <select
+              <input
                 id="itemId"
+                type="text"
+                list="inventory-id-options"
+                placeholder="Start typing an item ID"
                 value={item.id}
-                onChange={(event) => {
-                  const selected = stockOptions.find((s) => s.id === event.target.value);
-                  setItem((current) => ({
-                    ...current,
-                    ...(selected ? fieldsFromStock(selected) : CLEARED_ITEM_FIELDS),
-                  }));
-                }}
+                onChange={handleIdChange}
                 required
-                disabled={isSubmitting || !item.category}
-              >
-                <option value="">Select Item ID</option>
-                {stockOptions.map((s) => (
-                  <option key={s.id} value={s.id}>{s.id} — {s.name}</option>
-                ))}
-              </select>
+                disabled={isSubmitting}
+                autoComplete="off"
+              />
             )}
+            {/* Suggestions narrow as the user types; scoped to the category
+                once one is chosen. */}
+            <datalist id="inventory-id-options">
+              {searchPool.map((s) => (
+                <option key={s.id} value={s.id} label={s.name} />
+              ))}
+            </datalist>
           </div>
         </div>
 
@@ -335,7 +380,7 @@ const InventoryForm = ({
               id="name"
               type="text"
               list="inventory-name-options"
-              placeholder={item.category ? "Type or select item name" : "Select a category first"}
+              placeholder="Start typing an item name"
               value={item.name}
               onChange={handleNameChange}
               required
@@ -344,43 +389,38 @@ const InventoryForm = ({
             />
             {/* Datalist provides filtered suggestions as the user types */}
             <datalist id="inventory-name-options">
-              {stockOptions.map((s) => (
+              {searchPool.map((s) => (
                 <option key={s.id} value={s.name} label={`${s.id} — ${s.name}`} />
               ))}
             </datalist>
           </div>
 
-          {/* ── Type (per-category dropdown) ── */}
+          {/* ── Type (suggested, but not restricted to the suggestions) ──
+              A closed dropdown left the storekeeper stuck whenever a real item
+              did not fit a listed type. This is a text box with suggestions:
+              pick one, or type a type of your own and it is saved with the
+              item. */}
           <div className="form-group">
             <label htmlFor="type">Type *</label>
-            {typeOptions.length > 0 ? (
-              <select
-                id="type"
-                value={item.type}
-                onChange={(event) => updateItem("type", event.target.value)}
-                required
-                disabled={isSubmitting || !item.category}
-              >
-                <option value="">Select Type</option>
-                {typeOptions.map((t) => (
-                  <option key={t} value={t}>{t}</option>
-                ))}
-              </select>
-            ) : (
-              // Fallback free-text when no category is selected yet
-              <input
-                id="type"
-                type="text"
-                placeholder="Select a category first"
-                value={item.type}
-                onChange={(event) => updateItem("type", event.target.value)}
-                required
-                disabled={isSubmitting || !item.category}
-              />
-            )}
+            <input
+              id="type"
+              type="text"
+              list="inventory-type-options"
+              placeholder="Pick a type or type your own"
+              value={item.type}
+              onChange={(event) => updateItem("type", event.target.value)}
+              required
+              disabled={isSubmitting}
+              autoComplete="off"
+            />
+            <datalist id="inventory-type-options">
+              {typeOptions.map((t) => (
+                <option key={t} value={t} />
+              ))}
+            </datalist>
             <span className="field-help">
-              Filled in from the item you pick — change it if this one is an
-              exception.
+              Filled in from the item you pick. Change it, or type a new type
+              if none of the suggestions fit.
             </span>
           </div>
         </div>
