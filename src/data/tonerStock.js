@@ -27,7 +27,10 @@ const tonerStock = [
   { id: "COM-018", name: "HP TONER 44A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
   { id: "COM-019", name: "HP TONER 79A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
   { id: "COM-020", name: "HP TONER 80A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
-  { id: "COM-021", name: "HP TONER 85A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
+  // COM-021 was a second "HP TONER 85A", identical to COM-009 in every field
+  // but the ID — the later batch re-listed a cartridge the first run already
+  // had. Retired as a duplicate, so the gap below is deliberate: 85A is
+  // COM-009. Please don't re-add it.
   { id: "COM-022", name: "HP TONER 88A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
   { id: "COM-023", name: "HP TONER 90A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
   { id: "COM-024", name: "HP TONER 94A",  category: "Toner Stock", type: "HP Toner Cartridge", unit: "Piece" },
