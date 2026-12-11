@@ -242,6 +242,26 @@ describe("InventoryForm", () => {
     expect(ids.every((id) => id.startsWith("COM-"))).toBe(true);
   });
 
+  it("names the item and its type on every suggestion, in both boxes", () => {
+    renderForm(<InventoryForm setInventory={jest.fn()} />);
+
+    fireEvent.change(screen.getByLabelText(/Category/i), {
+      target: { value: "Stationery Stock" }
+    });
+
+    // An ID on its own identifies nothing to a human, so each suggestion has
+    // to carry the name and the type alongside it.
+    const byId = document.querySelector('#inventory-id-options option[value="STA-040"]');
+    expect(byId).toHaveAttribute("label", "A4 PHOTOCOPIER PAPER — Paper & Pads");
+
+    // And the name box carries the other two facts for the same reason: two
+    // items can share a name, and the type is what separates them.
+    const byName = document.querySelector(
+      '#inventory-name-options option[value="A4 PHOTOCOPIER PAPER"]'
+    );
+    expect(byName).toHaveAttribute("label", "STA-040 — Paper & Pads");
+  });
+
   it("matches a typed item ID whatever its case or surrounding spaces", () => {
     renderForm(<InventoryForm setInventory={jest.fn()} />);
 

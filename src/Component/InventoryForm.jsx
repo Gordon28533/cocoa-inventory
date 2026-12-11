@@ -50,6 +50,17 @@ const fieldsFromStock = (stockItem) => ({
  *  category, which is the user's own choice and filters the list. */
 const CLEARED_ITEM_FIELDS = { id: "", name: "", type: "", unit: "" };
 
+/**
+ * What a suggestion says about an item besides the value already shown.
+ *
+ * The ID alone identifies nothing to a human — "STA-040" could be anything —
+ * and two items can share a name, so the type is what separates them. Each
+ * box shows the two facts its own value does not already carry, joined with
+ * an em dash. Any part the catalogue is missing is left out rather than
+ * printed as an empty gap.
+ */
+const suggestionLabel = (...parts) => parts.filter(Boolean).join(" — ");
+
 // All items across every category — used by the barcode scanner lookup
 const ALL_STOCK = [...tonerStock, ...stationeryStock, ...generalStock];
 
@@ -363,10 +374,11 @@ const InventoryForm = ({
               />
             )}
             {/* Suggestions narrow as the user types; scoped to the category
-                once one is chosen. */}
+                once one is chosen. Each one names the item and its type, so
+                the ID is not the only thing on offer. */}
             <datalist id="inventory-id-options">
               {searchPool.map((s) => (
-                <option key={s.id} value={s.id} label={s.name} />
+                <option key={s.id} value={s.id} label={suggestionLabel(s.name, s.type)} />
               ))}
             </datalist>
           </div>
@@ -387,10 +399,11 @@ const InventoryForm = ({
               disabled={isSubmitting}
               autoComplete="off"
             />
-            {/* Datalist provides filtered suggestions as the user types */}
+            {/* Suggestions as the user types. The label carries the ID and the
+                type, which is what tells two same-named items apart. */}
             <datalist id="inventory-name-options">
               {searchPool.map((s) => (
-                <option key={s.id} value={s.name} label={`${s.id} — ${s.name}`} />
+                <option key={s.id} value={s.name} label={suggestionLabel(s.id, s.type)} />
               ))}
             </datalist>
           </div>
