@@ -34,3 +34,4 @@ yarn-error.log*
 # Word lock files
 ~$*.docx
 ~$*.pptx
+backups/
