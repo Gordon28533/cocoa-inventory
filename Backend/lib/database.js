@@ -1,8 +1,12 @@
+import crypto from "node:crypto";
+import bcrypt from "bcrypt";
 import pg from "pg";
 import {
   ADMIN_STAFF_NAME,
   ADMIN_STAFF_ID,
   ADMIN_PASSWORD_HASH,
+  ADMIN_PASSWORD_HASH_IS_DEFAULT,
+  BCRYPT_ROUNDS,
 } from "./config.js";
 
 const { Pool } = pg;
@@ -371,13 +375,25 @@ export function createDatabaseManager({ env = process.env, logger = console } = 
       // type from the target column. `ON CONFLICT DO NOTHING` without a
       // conflict target makes the statement safe against any unique violation
       // ("staffName" or "staffId") when it re-runs on every boot.
+      // In production the well-known default hash (admin123) is never used:
+      // when ADMIN_PASSWORD_HASH is not set, a random one-time password is
+      // generated and logged once. Existing admin rows are left untouched.
+      let adminPasswordHash = ADMIN_PASSWORD_HASH;
+      if (ADMIN_PASSWORD_HASH_IS_DEFAULT && env.NODE_ENV === "production") {
+        const oneTimePassword = crypto.randomBytes(12).toString("base64url");
+        adminPasswordHash = await bcrypt.hash(oneTimePassword, BCRYPT_ROUNDS);
+        logger.warn(
+          `ADMIN_PASSWORD_HASH is not set. If the admin account is created on this boot, ` +
+          `its one-time password is: ${oneTimePassword} (change it after first login).`
+        );
+      }
       await db.execute(
         `INSERT INTO users ("staffName", "staffId", password, role, department_id, "isActive")
          VALUES ($1, $2, $3, 'admin',
                  (SELECT id FROM departments WHERE name = 'Head Office' LIMIT 1),
                  1)
          ON CONFLICT DO NOTHING`,
-        [ADMIN_STAFF_NAME, ADMIN_STAFF_ID, ADMIN_PASSWORD_HASH]
+        [ADMIN_STAFF_NAME, ADMIN_STAFF_ID, adminPasswordHash]
       );
 
       // Patch the admin account: if the row pre-dates the staffId column, it will
