@@ -58,6 +58,7 @@ export const ADMIN_STAFF_ID   = process.env.ADMIN_STAFF_ID   || "ADMIN001";
 
 // Pre-computed bcrypt hash of 'admin123' (10 rounds).
 // Supply ADMIN_PASSWORD_HASH to seed a different default password.
+export const ADMIN_PASSWORD_HASH_IS_DEFAULT = !process.env.ADMIN_PASSWORD_HASH;
 export const ADMIN_PASSWORD_HASH =
   process.env.ADMIN_PASSWORD_HASH ||
   "$2b$10$fw77eZ/awDO2eWah/sOnK.yZzDAAQ13W.zeW4hJpbjfKy4XweRGfW";
