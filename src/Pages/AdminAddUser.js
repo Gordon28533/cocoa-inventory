@@ -10,6 +10,7 @@ import { useAuth } from "../Context/AuthContext.js";
 import { useDepartments } from "../Context/DepartmentsContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
 import { api } from "../utils/api.js";
+import { fetchAllItems } from "../utils/fetchAllItems.js";
 import { getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { USER_ROLE_OPTIONS as ROLE_OPTIONS } from "../config/constants.js";
 
@@ -158,7 +159,7 @@ const AdminAddUser = () => {
     setReportLoading(true);
     try {
       const [itemsData, reqData] = await Promise.all([
-        api.getItems(),
+        fetchAllItems(),
         api.getRequisitions()
       ]);
       setReportItems(Array.isArray(itemsData) ? itemsData : (itemsData?.items ?? []));

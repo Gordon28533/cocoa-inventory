@@ -25,6 +25,8 @@ jest.mock("../utils/api.js", () => ({
   api: {
     login: jest.fn(),
     getUsers: jest.fn(),
+    getItems: jest.fn().mockResolvedValue([]),
+    getRequisitions: jest.fn().mockResolvedValue([]),
     createUser: jest.fn(),
     updateUser: jest.fn(),
     changePassword: jest.fn(),
