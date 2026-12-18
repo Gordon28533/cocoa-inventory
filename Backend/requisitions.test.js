@@ -76,6 +76,55 @@ describe("/requisitions routes", () => {
     );
   });
 
+  describe("stock check on creation", () => {
+    const submit = async (stockRows) => {
+      const token = createTestToken({ id: 22, role: "user", department_id: 3 });
+      const inserts = [];
+      const db = createMockDb({
+        async execute(sql) {
+          if (sql.includes("SELECT id, name, is_head_office FROM departments WHERE id = ?")) {
+            return [[{ id: 3, name: "IT", is_head_office: 0 }]];
+          }
+          if (sql.includes("SELECT name, quantity FROM inventory WHERE id = ?")) return [stockRows];
+          if (sql.includes("INSERT INTO requisitions")) { inserts.push(true); return [[]]; }
+          if (sql.includes("INSERT INTO audit_logs")) return [[]];
+          throw new Error(`Unexpected SQL: ${sql}`);
+        }
+      });
+      let result;
+      await withTestApp(
+        { databaseManager: createMockDatabaseManager({ db }) },
+        async ({ baseUrl }) => {
+          result = await fetchJson(baseUrl, "/requisitions", {
+            method: "POST",
+            headers: authHeaders(token),
+            body: JSON.stringify({ items: [{ id: "INV-1", quantity: 5 }], department_id: 3 })
+          });
+        }
+      );
+      return { ...result, inserts };
+    };
+
+    it("accepts a requisition for an item that is in stock", async () => {
+      const { response, inserts } = await submit([{ name: "Paper", quantity: 10 }]);
+      assert.equal(response.status, 201);
+      assert.equal(inserts.length, 1);
+    });
+
+    it("rejects an item that is out of stock, naming it but not revealing quantities", async () => {
+      const { response, data, inserts } = await submit([{ name: "Paper", quantity: 2 }]);
+      assert.equal(response.status, 409);
+      assert.equal(data.error, "Paper is not available");
+      assert.equal(inserts.length, 0);
+    });
+
+    it("rejects an item that does not exist", async () => {
+      const { response, inserts } = await submit([]);
+      assert.equal(response.status, 409);
+      assert.equal(inserts.length, 0);
+    });
+  });
+
   it("rejects requisitions submitted for another department", async () => {
     const token = createTestToken({ id: 22, role: "user", department_id: 3 });
     const db = createMockDb({

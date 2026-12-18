@@ -12,7 +12,7 @@ import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
 import { fetchAllItems } from "./utils/fetchAllItems.js";
-import { USER_ROLE_OPTIONS, APP_NAME, APP_LOGO, ORG_NAME } from "./config/constants.js";
+import { USER_ROLE_OPTIONS, INVENTORY_VIEW_ROLES, APP_NAME, APP_LOGO, ORG_NAME } from "./config/constants.js";
 import "./styles.css";
 
 const getNavLinkClassName = ({ isActive }) => `app-nav__link${isActive ? " app-nav__link--active" : ""}`;
@@ -39,6 +39,15 @@ const AppContent = () => {
 
     if (!isAuthChecked) {
       setIsLoading(true);
+      return;
+    }
+
+    // Department / requester roles never receive the stock list (the API
+    // refuses it too), so there is nothing to load for them.
+    if (!INVENTORY_VIEW_ROLES.includes(role)) {
+      setInventory([]);
+      setInventoryError("");
+      setIsLoading(false);
       return;
     }
 
@@ -72,7 +81,7 @@ const AppContent = () => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthChecked, token, reloadKey]);
+  }, [isAuthChecked, token, role, reloadKey]);
 
   useEffect(() => {
     if (!token) {
@@ -192,7 +201,11 @@ const AppContent = () => {
               <Route path="/inventory" element={token ? <Navigate to="/dashboard?tab=inventory" replace /> : <Navigate to="/" />} />
               <Route
                 path="/inventory/:id"
-                element={token ? <InventoryDetails inventory={inventory} /> : <Navigate to="/" />}
+                element={
+                  <RoleBasedRoute allowedRoles={INVENTORY_VIEW_ROLES}>
+                    <InventoryDetails inventory={inventory} />
+                  </RoleBasedRoute>
+                }
               />
               {/* RoleBasedRoute sends signed-out visitors to /login and
                   signed-in-but-unentitled ones to their own workspace. The

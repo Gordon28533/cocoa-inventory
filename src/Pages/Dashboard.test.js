@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { AuthContext } from "../Context/AuthContext.js";
 import { api } from "../utils/api.js";
@@ -206,5 +206,51 @@ describe("Dashboard", () => {
     await waitFor(() => {
       expect(screen.queryByText(/Inventory Form Stub/i)).not.toBeInTheDocument();
     });
+  });
+
+  it.each(["user", "hod", "deputy_hod", "account", "account_manager"])(
+    "gives the %s role no inventory tab and no stock list",
+    (role) => {
+      renderDashboard({ role });
+
+      expect(screen.queryByRole("tab", { name: /Inventory List/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
+    }
+  );
+
+  it("opens requesters on the requisition form instead of the stock list", async () => {
+    renderDashboard({ role: "user", user: "Grace" });
+
+    expect(await screen.findByText(/Create Requisition Stub/i)).toBeInTheDocument();
+    expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
+  });
+
+  it("keeps the inventory tab for stores, admin and the IT manager", () => {
+    for (const role of ["stores", "admin", "it_manager"]) {
+      const { unmount } = renderDashboard({ role });
+      expect(screen.getByRole("tab", { name: /Inventory List/i })).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("auto-dismisses the banner after 4 seconds, and it can be closed by hand", async () => {
+    jest.useFakeTimers();
+    try {
+      api.updateItem.mockResolvedValue({ success: true });
+      renderDashboard({ role: "stores" });
+
+      fireEvent.click(screen.getByRole("button", { name: /Trigger Edit/i }));
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /Submit Inventory Edit/i }));
+      });
+      expect(screen.getByText(/Item updated successfully!/i)).toBeInTheDocument();
+
+      act(() => { jest.advanceTimersByTime(3900); });
+      expect(screen.getByText(/Item updated successfully!/i)).toBeInTheDocument();
+      act(() => { jest.advanceTimersByTime(200); });
+      expect(screen.queryByText(/Item updated successfully!/i)).not.toBeInTheDocument();
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

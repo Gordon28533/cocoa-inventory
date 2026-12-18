@@ -105,6 +105,8 @@ export const api = {
 
   // Inventory — M-6: optional page/limit params
   getItems:   (params = {}) => apiRequest(`/items${buildQuery(params)}`),
+  // Availability check for requesters: no quantities, only "can this be supplied?"
+  lookupItem: (query)       => apiRequest(`/items/lookup${buildQuery({ q: query })}`),
   createItem: (data)        => apiRequest("/items", { method: "POST", body: JSON.stringify(data) }),
   updateItem: (id, data)    => apiRequest(`/items/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteItem: (id)          => apiRequest(`/items/${id}`, { method: "DELETE" }),

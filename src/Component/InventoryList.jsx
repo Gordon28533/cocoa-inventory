@@ -94,7 +94,7 @@ const InventoryList = ({ inventory, setInventory, onEditItem }) => {
           </div>
         </div>
 
-        {feedbackMessage && <StateNotice tone={feedbackTone}>{feedbackMessage}</StateNotice>}
+        {feedbackMessage && <StateNotice tone={feedbackTone} onDismiss={() => setFeedbackMessage("")}>{feedbackMessage}</StateNotice>}
 
         <div className="toolbar-row inventory-list__toolbar">
           <label className="toolbar-field inventory-list__toolbar-field">

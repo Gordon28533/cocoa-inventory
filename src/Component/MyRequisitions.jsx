@@ -64,8 +64,8 @@ const exportBatchToCsv = (batch, inventoryMap) => {
 
     return [
       requisition.batch_id,
-      details.name || requisition.item_id,
-      details.category || "",
+      details.name || requisition.item_name || requisition.item_id,
+      details.category || requisition.item_category || "",
       details.type || "",
       requisition.quantity,
       requisition.status
@@ -168,7 +168,7 @@ const MyRequisitions = ({ inventory }) => {
           departmentName,
           ...batch.flatMap((item) => {
             const details = inventoryMap.get(String(item.item_id)) || {};
-            return [item.status, details.name, details.category, details.type];
+            return [item.status, details.name || item.item_name, details.category || item.item_category, details.type];
           })
         ];
 
@@ -347,8 +347,8 @@ const MyRequisitions = ({ inventory }) => {
 
                       return (
                         <tr key={requisition.id} className={index % 2 === 0 ? "row-alt" : ""}>
-                          <td>{item?.name || requisition.item_id}</td>
-                          <td>{item?.category || "-"}</td>
+                          <td>{item?.name || requisition.item_name || requisition.item_id}</td>
+                          <td>{item?.category || requisition.item_category || "-"}</td>
                           <td>{item?.type || "-"}</td>
                           <td>{requisition.quantity}</td>
                           <td title={requisition.status}>{getStatusLabel(requisition.status)}</td>

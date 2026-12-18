@@ -5,6 +5,7 @@ import {
   forbidden,
   logUnexpectedError,
   notFound,
+  sendJsonError,
   serverError
 } from "../lib/httpResponses.js";
 import { DEPARTMENT_APPROVER_ROLES } from "../lib/roles.js";
@@ -98,6 +99,25 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
 
       if (req.user.department_id && String(req.user.department_id) !== String(finalDepartmentId)) {
         return forbidden(res, "You can only submit requisitions for your assigned department");
+      }
+
+      // Requesters cannot see stock, so the server is the one place that
+      // decides whether an item can be supplied. The message names the item but
+      // never says how many are in stock.
+      const requestedByItem = new Map();
+      for (const item of items) {
+        const id = String(item.id).trim();
+        requestedByItem.set(id, (requestedByItem.get(id) || 0) + Number(item.quantity));
+      }
+      for (const [itemId, wanted] of requestedByItem) {
+        const [stockRows] = await db.execute(
+          "SELECT name, quantity FROM inventory WHERE id = ?",
+          [itemId]
+        );
+        if (!stockRows.length || Number(stockRows[0].quantity) < wanted) {
+          const label = stockRows.length ? stockRows[0].name : itemId;
+          return sendJsonError(res, 409, `${label} is not available`, { code: "ITEM_NOT_AVAILABLE" });
+        }
       }
 
       // is_it_item is a SMALLINT column, so it must be sent as 1/0 rather than a

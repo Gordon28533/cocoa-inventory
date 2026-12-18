@@ -108,7 +108,7 @@ const ChangePasswordPage = () => {
         </label>
         {message && (
           <div id="change-password-message">
-            <StateNotice tone={messageTone}>{message}</StateNotice>
+            <StateNotice tone={messageTone} onDismiss={() => setMessage("")}>{message}</StateNotice>
           </div>
         )}
         <button type="submit" disabled={loading} className="login-submit">

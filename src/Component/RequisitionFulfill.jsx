@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
 import { useAuth } from "../Context/AuthContext.js";
 import StateNotice from "./ui/StateNotice.jsx";
@@ -37,18 +37,13 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
   const [isLoading, setIsLoading] = useState(false);
   const [receiverId, setReceiverId] = useState("");
   const { token } = useAuth();
-  const feedbackTimerRef = useRef(null);
-
-  // Clear notification timer on unmount to prevent state updates on unmounted component.
-  useEffect(() => () => { if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current); }, []);
 
   const showFeedback = (nextMessage) => {
     setMessage(nextMessage);
 
+    // The dashboard banner auto-dismisses on its own (useAutoDismiss).
     if (setNotification) {
       setNotification(nextMessage);
-      if (feedbackTimerRef.current) clearTimeout(feedbackTimerRef.current);
-      feedbackTimerRef.current = setTimeout(() => setNotification(""), 3000);
     }
   };
 
@@ -446,7 +441,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
         )}
       </section>
 
-      {message && <StateNotice>{message}</StateNotice>}
+      {message && <StateNotice onDismiss={() => setMessage("")}>{message}</StateNotice>}
     </div>
   );
 };

@@ -12,7 +12,9 @@ import NotificationsPanel from "../Component/NotificationsPanel.jsx";
 import ModalCard from "../Component/ui/ModalCard.jsx";
 import { useAuth } from "../Context/AuthContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
+import useAutoDismiss from "../hooks/useAutoDismiss.js";
 import { api } from "../utils/api.js";
+import { INVENTORY_VIEW_ROLES } from "../config/constants.js";
 import "../styles.css";
 
 const APPROVER_ROLES = ["account", "hod", "deputy_hod", "it_manager", "account_manager"];
@@ -64,12 +66,15 @@ const Dashboard = ({
   const isApprover = APPROVER_ROLES.includes(userRole);
   const canRequest = !NON_REQUESTER_ROLES.includes(userRole);
   const isAdmin = userRole === "admin";
+  const canViewInventory = INVENTORY_VIEW_ROLES.includes(userRole);
 
   const tabButtons = useMemo(() => {
-    const tabs = [
-      { key: "inventory",      label: "Inventory List" },
-      { key: "notifications",  label: "Notifications"  },
-    ];
+    // Department / requester roles do not get the stock list at all.
+    const tabs = [];
+    if (canViewInventory) {
+      tabs.push({ key: "inventory", label: "Inventory List" });
+    }
+    tabs.push({ key: "notifications", label: "Notifications" });
 
     if (canRequest) {
       tabs.push({ key: "requisition", label: "Requisition" });
@@ -90,7 +95,7 @@ const Dashboard = ({
     }
 
     return tabs;
-  }, [canRequest, isAdmin, isApprover, userRole]);
+  }, [canRequest, canViewInventory, isAdmin, isApprover, userRole]);
 
   /* The page heading used to be the fixed string "Inventory Dashboard", so it
      still said that while you were looking at Create Requisition or Audit
@@ -128,7 +133,10 @@ const Dashboard = ({
       return;
     }
 
-    setActiveTab("inventory");
+    // Requesters land on the requisition form; everyone else on their first tab.
+    setActiveTab(
+      (tabButtons.find((tab) => tab.key === "requisition") || tabButtons[0])?.key || "notifications"
+    );
   }, [activeTab, tabButtons]);
 
   const handleTabChange = (tab) => {
@@ -191,17 +199,9 @@ const Dashboard = ({
     }
   };
 
-  useEffect(() => {
-    if (!notification.message) {
-      return undefined;
-    }
-
-    const timeoutId = window.setTimeout(() => setNotification({ message: "", tone: "success" }), 3000);
-    return () => window.clearTimeout(timeoutId);
-  // Depend on the message string, not the whole notification object — the
-  // object reference changes on every setNotification call even when the
-  // message hasn't actually changed.
-  }, [notification.message]);
+  // Shared auto-dismiss. Depends on the message string, not the whole object —
+  // the object reference changes on every setNotification call.
+  useAutoDismiss(notification.message, () => setNotification({ message: "", tone: "success" }));
 
   if (isLoading) {
     return (
@@ -224,7 +224,15 @@ const Dashboard = ({
       {notification.message && (
         <div className="notification-banner">
           <div className={`notification-banner__content notification-banner__content--${notification.tone}`}>
-            {notification.message}
+            <span>{notification.message}</span>
+            <button
+              type="button"
+              className="notification-banner__close"
+              aria-label="Dismiss message"
+              onClick={() => setNotification({ message: "", tone: "success" })}
+            >
+              ×
+            </button>
           </div>
         </div>
       )}
@@ -247,7 +255,7 @@ const Dashboard = ({
         ))}
       </div>
 
-      {activeTab === "inventory" && (
+      {activeTab === "inventory" && canViewInventory && (
         <section
           id={getPanelId("inventory")}
           role="tabpanel"
@@ -310,7 +318,7 @@ const Dashboard = ({
           tabIndex={0}
         >
           <h3>Create Requisition</h3>
-          <RequisitionForm inventory={inventory} setNotification={showNotification} />
+          <RequisitionForm setNotification={showNotification} />
         </div>
       )}
 

@@ -7,7 +7,7 @@ import {
   notFound,
   serverError
 } from "../lib/httpResponses.js";
-import { canManageInventory } from "../lib/roles.js";
+import { canManageInventory, canViewInventory } from "../lib/roles.js";
 import { ensureRequiredFields, hasText, isNonNegativeNumber } from "../lib/validation.js";
 
 /** An optional free-text field: absent, empty, or text within the schema cap. */
@@ -26,6 +26,13 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
   // M-6: Accept ?page and ?limit for pagination
   router.get("/items", requireAuth, requireDatabase, async (req, res) => {
     const db = getDb();
+
+    // Department / requester roles must not be able to browse stock. They use
+    // /items/lookup, which answers "can this item be supplied?" and nothing more.
+    if (!canViewInventory(req.user)) {
+      return forbidden(res, "Not authorized to view the inventory list");
+    }
+
     const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 100, 1), 500);
     const offset = Math.max((parseInt(req.query.page) || 1) - 1, 0) * limit;
 
@@ -41,6 +48,33 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     } catch (error) {
       logUnexpectedError(console, "Error fetching inventory", error);
       return serverError(res, "Failed to fetch inventory", error);
+    }
+  });
+
+  // Availability lookup for requesters. Matches an item by its exact code or
+  // exact name (case-insensitive) and returns only what is needed to request it
+  // — never a quantity. Items with no stock are reported as unavailable and
+  // are not returned, so this cannot be used to browse the catalogue.
+  router.get("/items/lookup", requireAuth, requireDatabase, async (req, res) => {
+    const db = getDb();
+    const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+
+    if (!hasText(query, 100)) {
+      return badRequest(res, "Enter the name or code of the item you need");
+    }
+
+    try {
+      const [rows] = await db.execute(
+        `SELECT id, name, category, type, unit, printer_model, colour
+         FROM inventory
+         WHERE (LOWER(id) = LOWER(?) OR LOWER(name) = LOWER(?)) AND quantity > 0
+         ORDER BY name LIMIT 10`,
+        [query, query]
+      );
+      res.json({ available: rows.length > 0, items: rows });
+    } catch (error) {
+      logUnexpectedError(console, "Error looking up item", error);
+      return serverError(res, "Failed to check item availability", error);
     }
   });
 

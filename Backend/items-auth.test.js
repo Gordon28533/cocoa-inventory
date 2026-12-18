@@ -46,8 +46,8 @@ describe("/items auth flow", () => {
     );
   });
 
-  it("returns inventory for authenticated users when the database is connected", async () => {
-    const token = createTestToken({ id: 11, role: "user" });
+  it("returns inventory to stores when the database is connected", async () => {
+    const token = createTestToken({ id: 11, role: "stores" });
     const db = createMockDb({
       async execute(sql, params) {
         if (sql.includes("SELECT isActive, role, department_id FROM users WHERE id = ?")) {
@@ -163,5 +163,97 @@ describe("/items auth flow", () => {
     );
 
     assert.equal(audits.length, 0, "nothing happened, so nothing should be audited");
+  });
+
+  // Department / requester roles must never see the stock list or quantities.
+  for (const role of ["user", "hod", "deputy_hod", "account", "account_manager"]) {
+    it(`refuses the inventory list to the ${role} role without querying stock`, async () => {
+      const token = createTestToken({ id: 11, role });
+      const db = createMockDb({
+        async execute(sql) {
+          throw new Error(`Unexpected SQL: ${sql}`);
+        }
+      });
+
+      await withTestApp(
+        { databaseManager: createMockDatabaseManager({ db }) },
+        async ({ baseUrl }) => {
+          const { response, data } = await fetchJson(baseUrl, "/items", {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+          assert.equal(response.status, 403);
+          assert.match(data.error, /not authorized/i);
+        }
+      );
+    });
+  }
+
+  it("still returns the inventory list to admin and the IT manager", async () => {
+   for (const role of ["admin", "it_manager"]) {
+    const token = createTestToken({ id: 1, role });
+    const db = createMockDb({
+      async execute(sql) {
+        if (sql.includes("FROM inventory ORDER BY name")) return [[{ id: "INV-1", quantity: 3 }]];
+        throw new Error(`Unexpected SQL: ${sql}`);
+      }
+    });
+
+    await withTestApp(
+      { databaseManager: createMockDatabaseManager({ db }) },
+      async ({ baseUrl }) => {
+        const { response, data } = await fetchJson(baseUrl, "/items", {
+          headers: { Authorization: `Bearer ${token}` }
+        });
+        assert.equal(response.status, 200);
+        assert.equal(data.length, 1);
+      }
+    );
+   }
+  });
+
+  describe("/items/lookup", () => {
+    const lookup = async (role, q, rows) => {
+      const token = createTestToken({ id: 11, role });
+      let seenParams = null;
+      const db = createMockDb({
+        async execute(sql, params) {
+          if (sql.includes("FROM inventory") && sql.includes("quantity > 0")) {
+            seenParams = params;
+            return [rows];
+          }
+          throw new Error(`Unexpected SQL: ${sql}`);
+        }
+      });
+      let result;
+      await withTestApp(
+        { databaseManager: createMockDatabaseManager({ db }) },
+        async ({ baseUrl }) => {
+          result = await fetchJson(baseUrl, `/items/lookup?q=${encodeURIComponent(q)}`, {
+            headers: { Authorization: `Bearer ${token}` }
+          });
+        }
+      );
+      return { ...result, seenParams };
+    };
+
+    it("tells a department user an in-stock item is available, without any quantity", async () => {
+      const row = { id: "INV-1", name: "A4 Paper", category: "Stationery", type: "Paper", unit: "Ream" };
+      const { response, data, seenParams } = await lookup("user", "a4 paper", [row]);
+      assert.equal(response.status, 200);
+      assert.deepEqual(seenParams, ["a4 paper", "a4 paper"]);
+      assert.deepEqual(data, { available: true, items: [row] });
+      assert.equal(JSON.stringify(data).includes("quantity"), false);
+    });
+
+    it("reports an unknown or out-of-stock item as not available", async () => {
+      const { response, data } = await lookup("hod", "Unicorn", []);
+      assert.equal(response.status, 200);
+      assert.deepEqual(data, { available: false, items: [] });
+    });
+
+    it("rejects an empty query", async () => {
+      const { response } = await lookup("user", "   ", []);
+      assert.equal(response.status, 400);
+    });
   });
 });

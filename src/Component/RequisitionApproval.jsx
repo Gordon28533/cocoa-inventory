@@ -82,7 +82,6 @@ const RequisitionApproval = () => {
   const [rejectReason, setRejectReason] = useState("");
   const [isRejecting, setIsRejecting] = useState(false);
   const rejectTextareaRef = useRef(null);
-  const noticeTimerRef    = useRef(null);
 
   // search / filter
   const [search, setSearch] = useState("");
@@ -110,14 +109,9 @@ const RequisitionApproval = () => {
     if (rejectingBatchId) rejectTextareaRef.current?.focus();
   }, [rejectingBatchId]);
 
-  // Clear notice timer on unmount to avoid state updates on an unmounted component.
-  useEffect(() => () => { if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current); }, []);
-
   // ── notice helper ─────────────────────────────────────────────────────
   const showNotice = (msg, tone = "success") => {
-    if (noticeTimerRef.current) clearTimeout(noticeTimerRef.current);
     setNotice({ msg, tone });
-    noticeTimerRef.current = setTimeout(() => setNotice({ msg: "", tone: "success" }), 4000);
   };
 
   // ── approve ───────────────────────────────────────────────────────────
@@ -204,7 +198,7 @@ const RequisitionApproval = () => {
 
       {/* ── Global notice ──────────────────────────────────────────────── */}
       {notice.msg && (
-        <StateNotice tone={notice.tone}>{notice.msg}</StateNotice>
+        <StateNotice tone={notice.tone} onDismiss={() => setNotice({ msg: "", tone: "success" })}>{notice.msg}</StateNotice>
       )}
 
       {/* ── Controls ───────────────────────────────────────────────────── */}

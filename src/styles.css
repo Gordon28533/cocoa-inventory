@@ -3579,3 +3579,35 @@ tr:hover {
     justify-content: space-between;
   }
 }
+
+/* Dismissible (auto-closing) messages: body on the left, close button on the right. */
+.state-notice--dismissible {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.state-notice__close,
+.notification-banner__close {
+  flex: none;
+  background: transparent;
+  border: 0;
+  color: inherit;
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 var(--space-1);
+  opacity: 0.8;
+}
+
+.state-notice__close:hover,
+.notification-banner__close:hover {
+  opacity: 1;
+}
+
+.notification-banner__content {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+}
