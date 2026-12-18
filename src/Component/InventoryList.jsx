@@ -83,19 +83,18 @@ const InventoryList = ({ inventory, setInventory, onEditItem }) => {
     <div className="inventory-list">
       <div className="inventory-list__header">
         <div className="section-header">
-          <div>
-            <h2>Inventory Management</h2>
+          <h2>Inventory Management</h2>
+          <div className="section-header__actions">
+            <span className="summary-text inventory-list__summary">Total Items: {inventory.length}</span>
+            {(userRole === "stores" || userRole === "admin") && (
+              <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary">
+                Add Item
+              </button>
+            )}
           </div>
-          <div className="summary-text inventory-list__summary">Total Items: {inventory.length}</div>
         </div>
 
         {feedbackMessage && <StateNotice tone={feedbackTone}>{feedbackMessage}</StateNotice>}
-
-        {(userRole === "stores" || userRole === "admin") && (
-          <button type="button" onClick={() => setShowAddModal(true)} className="btn btn-primary inventory-list__add-btn">
-            Add Item
-          </button>
-        )}
 
         <div className="toolbar-row inventory-list__toolbar">
           <label className="toolbar-field inventory-list__toolbar-field">

@@ -357,7 +357,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
                 <div className="batch-card__title-row">
                   <strong title={batch[0].batch_id}>Ref: ...{batch[0].batch_id.slice(-6).toUpperCase()}</strong>
                   {batch[0].created_at && (
-                    <span className="inventory-item-meta" style={{ marginLeft: "8px" }}>
+                    <span className="inventory-item-meta">
                       {formatDate(batch[0].created_at)}
                     </span>
                   )}

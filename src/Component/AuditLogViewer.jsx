@@ -200,19 +200,18 @@ const AuditLogViewer = () => {
 
         <div className="audit-header">
           <h2 className="audit-header__title">Audit Log</h2>
-          <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <div className="audit-header__meta">
             <span className="audit-header__count">
               {filtered.length} {filtered.length === 1 ? "entry" : "entries"}
               {hasFilters && <> (filtered from {logs.length})</>}
             </span>
             <button
               type="button"
-              className="btn btn-secondary btn-sm"
+              className="btn btn-secondary btn-sm audit-refresh"
               onClick={loadLogs}
               disabled={isLoading}
               aria-label="Refresh audit log"
               title="Refresh"
-              style={{ display: "flex", alignItems: "center", gap: 6 }}
             >
               <RefreshIcon spinning={isLoading} />
               Refresh
@@ -240,7 +239,7 @@ const AuditLogViewer = () => {
           </div>
 
           {/* Action filter */}
-          <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
+          <div className="audit-date-range">
             <label
               htmlFor="audit-action-filter"
               className="audit-pagesize-label"
