@@ -9,6 +9,7 @@ import {
 } from "../lib/httpResponses.js";
 import { DEPARTMENT_APPROVER_ROLES } from "../lib/roles.js";
 import {
+  claimRequisitionsForFulfillment,
   deductInventoryForRequisitions,
   generateUniqueCode,
   getInventoryDeductionErrorMessage,
@@ -401,8 +402,8 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
 
       // C-1: withTransaction now passes the acquired connection to the operation
       await withTransaction(db, async (conn) => {
+        await claimRequisitionsForFulfillment(conn, requisitions, user.id);
         await deductInventoryForRequisitions(conn, requisitions);
-        await updateRequisitionBatch(conn, requisitions, { status: "fulfilled", fulfilled_by: user.id });
         await logAudit(user.id, "fulfill", batch_id || requisitionId);
       });
 
@@ -456,8 +457,8 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
 
       // C-1: withTransaction now passes the acquired connection to the operation
       await withTransaction(db, async (conn) => {
+        await claimRequisitionsForFulfillment(conn, requisitions, user.id);
         await deductInventoryForRequisitions(conn, requisitions);
-        await updateRequisitionBatch(conn, requisitions, { status: "fulfilled", fulfilled_by: user.id });
         await logAudit(user.id, "fulfill", batch_id);
       });
 

@@ -61,6 +61,36 @@ export async function updateRequisitionBatch(db, requisitions, updates) {
   );
 }
 
+/**
+ * Atomically moves the requisitions to "fulfilled" only if they are still in a
+ * fulfillable status. Must run inside the fulfilment transaction, before the
+ * stock is deducted.
+ *
+ * The status check done by the route before the transaction is only a fast
+ * path: two requests can both pass it. This UPDATE is the real guard. The
+ * second request blocks on the row lock until the first commits, then
+ * re-evaluates the WHERE clause, matches no rows, and is rejected, so stock is
+ * never deducted twice.
+ */
+export async function claimRequisitionsForFulfillment(db, requisitions, fulfilledBy) {
+  const ids = requisitions.map((r) => r.id);
+  const statuses = [...READY_FOR_FULFILLMENT_STATUSES];
+
+  const [claimed] = await db.execute(
+    `UPDATE requisitions SET status = ?, fulfilled_by = ?
+     WHERE id IN (${buildSqlPlaceholders(ids)}) AND status IN (${buildSqlPlaceholders(statuses)})
+     RETURNING id`,
+    ["fulfilled", fulfilledBy, ...ids, ...statuses]
+  );
+
+  if (!claimed || claimed.length !== ids.length) {
+    throw createInventoryError(
+      "ALREADY_FULFILLED",
+      "This requisition was already fulfilled or is no longer ready for fulfillment"
+    );
+  }
+}
+
 export async function deductInventoryForRequisitions(db, requisitions) {
   const groupedQuantities = requisitions.reduce((totals, requisition) => {
     const itemId = requisition.item_id;
@@ -164,5 +194,6 @@ export function getInventoryDeductionErrorMessage(error) {
   if (!error?.code) return null;
   if (error.code === "INVENTORY_ITEM_NOT_FOUND") return error.message;
   if (error.code === "INSUFFICIENT_STOCK") return error.message;
+  if (error.code === "ALREADY_FULFILLED") return error.message;
   return null;
 }
