@@ -29,6 +29,10 @@ export function createBackendApp({
   }
 
   const app = express();
+  // Behind Render/Vercel proxies req.ip is the proxy unless this is set; without it
+  // all users share one login rate-limit bucket. Override with TRUST_PROXY (hops).
+  const trustProxyHops = parseInt(env.TRUST_PROXY, 10);
+  app.set("trust proxy", Number.isFinite(trustProxyHops) ? trustProxyHops : (env.NODE_ENV === "production" ? 1 : false));
   const { getDb, getDatabaseStatus, requireDatabase } = databaseManager;
   const { loginAttempts, rateLimit } = rateLimiter;
   const logAudit = createAuditLogger({ getDb, logger });
