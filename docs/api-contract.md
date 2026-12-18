@@ -401,3 +401,14 @@ cmd /c "set CI=true&& npm test -- --watch=false"
 npm run test:backend
 npm run build
 ```
+
+## POST /items/import
+
+Bulk-add (or update) items from a spreadsheet. Roles: `admin`, `stores`.
+
+Body: `{ rows: [{ id, name, category, type, quantity, unit?, reorder_level?, printer_model?, colour? }], dryRun?: boolean, updateExisting?: boolean, fileName?: string }`. Max 2000 rows.
+
+- `dryRun: true` returns the per-row report (`new` / `skip` / `update` / `error`) and writes nothing.
+- Any `error` row rejects the whole file with `422` and the same report; nothing is saved.
+- Otherwise all rows are written in one transaction (`201`) and one `import_items` audit entry is recorded.
+- Existing IDs are skipped unless `updateExisting` is true. Duplicate IDs inside the file (case-insensitive) are errors.

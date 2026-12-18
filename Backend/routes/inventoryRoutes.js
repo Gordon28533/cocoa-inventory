@@ -9,6 +9,8 @@ import {
 } from "../lib/httpResponses.js";
 import { canManageInventory } from "../lib/roles.js";
 import { ensureRequiredFields, hasText, isNonNegativeNumber } from "../lib/validation.js";
+import { MAX_IMPORT_ROWS, buildImportPlan } from "../lib/itemImport.js";
+import { withTransaction } from "../lib/requisitions.js";
 
 /** An optional free-text field: absent, empty, or text within the schema cap. */
 const isOptionalText = (value, max) =>
@@ -118,6 +120,107 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     } catch (error) {
       logUnexpectedError(console, "Error adding item", error);
       return serverError(res, "Failed to add item", error);
+    }
+  });
+
+  /* Bulk import. One endpoint serves both the dry run and the real thing so
+     the preview can never disagree with what is then saved: both run the same
+     buildImportPlan. With dryRun=true nothing is written. Otherwise any row
+     error rejects the whole file (422) and a single transaction means a failure
+     part-way leaves the inventory untouched. Existing IDs are skipped unless
+     updateExisting is set. */
+  router.post("/items/import", requireAuth, requireDatabase, async (req, res) => {
+    const db = getDb();
+
+    if (!canManageInventory(req.user)) {
+      return forbidden(res, "Not authorized to import items");
+    }
+
+    const { rows, dryRun = false, updateExisting = false, fileName } = req.body || {};
+
+    if (!Array.isArray(rows) || rows.length === 0) {
+      return badRequest(res, "No rows to import");
+    }
+    if (rows.length > MAX_IMPORT_ROWS) {
+      return badRequest(res, `Too many rows: ${rows.length}. The limit is ${MAX_IMPORT_ROWS} per import`);
+    }
+
+    try {
+      const ids = rows
+        .map((row) => (row && row.id != null ? String(row.id).trim() : ""))
+        .filter((id) => id !== "" && id.length <= 50);
+      const existingIds = new Set();
+      if (ids.length > 0) {
+        const placeholders = ids.map(() => "?").join(", ");
+        const [found] = await db.execute(
+          `SELECT id FROM inventory WHERE id IN (${placeholders})`,
+          ids
+        );
+        (found || []).forEach((r) => existingIds.add(r.id));
+      }
+
+      const plan = buildImportPlan(rows, existingIds, { updateExisting: updateExisting === true });
+      const result = { dryRun: dryRun === true, summary: plan.summary, rows: plan.report };
+
+      if (plan.summary.errors > 0) {
+        return res.status(422).json({
+          error: `${plan.summary.errors} row(s) have problems. Nothing was imported`,
+          ...result
+        });
+      }
+      if (dryRun === true) {
+        return res.json(result);
+      }
+
+      await withTransaction(db, async (conn) => {
+        for (const item of plan.toInsert) {
+          await conn.execute(
+            `INSERT INTO inventory (id, name, category, type, quantity, unit, reorder_level, printer_model, colour)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            [
+              item.id, item.name, item.category, item.type, item.quantity,
+              item.unit ?? null, item.reorder_level ?? 0,
+              item.printer_model ?? null, item.colour ?? null
+            ]
+          );
+        }
+        for (const item of plan.toUpdate) {
+          /* Only fields the file supplied are touched; blanks never erase data. */
+          await conn.execute(
+            `UPDATE inventory SET name = ?, category = ?, type = ?, quantity = ?,
+                    unit = COALESCE(?, unit), reorder_level = COALESCE(?, reorder_level),
+                    printer_model = COALESCE(?, printer_model), colour = COALESCE(?, colour),
+                    updated_at = NOW()
+             WHERE id = ?`,
+            [
+              item.name, item.category, item.type, item.quantity,
+              item.unit ?? null, item.reorder_level ?? null,
+              item.printer_model ?? null, item.colour ?? null, item.id
+            ]
+          );
+        }
+      });
+
+      await logAudit(
+        req.user.id,
+        "import_items",
+        `import-${Date.now()}`,
+        JSON.stringify({
+          file: typeof fileName === "string" ? fileName.slice(0, 200) : null,
+          ...plan.summary,
+          update_existing: updateExisting === true
+        })
+      );
+
+      res.status(201).json(result);
+    } catch (error) {
+      if (error && error.code === "23505") {
+        return res.status(409).json({
+          error: "Another change added one of these item IDs while importing. Nothing was imported; please run it again"
+        });
+      }
+      logUnexpectedError(console, "Error importing items", error);
+      return serverError(res, "Failed to import items", error);
     }
   });
 

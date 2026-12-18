@@ -41,6 +41,7 @@ const handleApiResponse = async (response, { redirectOn401 = false } = {}) => {
   if (!response.ok) {
     const err = new Error(data.error || data.message || `HTTP ${response.status}`);
     err.status = response.status;
+    err.data = data;
     throw err;
   }
 
@@ -108,6 +109,7 @@ export const api = {
   createItem: (data)        => apiRequest("/items", { method: "POST", body: JSON.stringify(data) }),
   updateItem: (id, data)    => apiRequest(`/items/${id}`, { method: "PUT", body: JSON.stringify(data) }),
   deleteItem: (id)          => apiRequest(`/items/${id}`, { method: "DELETE" }),
+  importItems: (data)       => apiRequest("/items/import", { method: "POST", body: JSON.stringify(data) }),
 
   // Requisitions — M-6: optional page/limit params
   getRequisitions:     (params = {}) => apiRequest(`/requisitions${buildQuery(params)}`),
