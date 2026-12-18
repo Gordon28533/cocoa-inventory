@@ -137,6 +137,22 @@ const Dashboard = ({
   };
 
   const getTabId = (tab) => `dashboard-tab-${tab}`;
+
+  // WAI-ARIA tabs pattern: inactive tabs have tabIndex -1, so arrow keys,
+  // Home and End must move focus and selection between them.
+  const handleTabKeyDown = (event, currentKey) => {
+    const keys = tabButtons.map((tab) => tab.key);
+    const index = keys.indexOf(currentKey);
+    let nextIndex = null;
+    if (event.key === "ArrowRight") nextIndex = (index + 1) % keys.length;
+    else if (event.key === "ArrowLeft") nextIndex = (index - 1 + keys.length) % keys.length;
+    else if (event.key === "Home") nextIndex = 0;
+    else if (event.key === "End") nextIndex = keys.length - 1;
+    if (nextIndex === null) return;
+    event.preventDefault();
+    handleTabChange(keys[nextIndex]);
+    document.getElementById(getTabId(keys[nextIndex]))?.focus();
+  };
   const getPanelId = (tab) => `dashboard-panel-${tab}`;
 
   // Stable callback — safe to pass as a prop to memoized children without
@@ -220,6 +236,7 @@ const Dashboard = ({
             id={getTabId(tab.key)}
             className={`nav-tab ${activeTab === tab.key ? "active" : ""}`}
             onClick={() => handleTabChange(tab.key)}
+            onKeyDown={(event) => handleTabKeyDown(event, tab.key)}
             role="tab"
             aria-selected={activeTab === tab.key}
             aria-controls={getPanelId(tab.key)}
