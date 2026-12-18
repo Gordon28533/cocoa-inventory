@@ -8,6 +8,7 @@ import InventoryList from "../Component/InventoryList.jsx";
 import AuditLogViewer from "../Component/AuditLogViewer.jsx";
 import MyRequisitions from "../Component/MyRequisitions.jsx";
 import DepartmentManager from "../Component/DepartmentManager.jsx";
+import ItemImport from "../Component/ItemImport.jsx";
 import NotificationsPanel from "../Component/NotificationsPanel.jsx";
 import ModalCard from "../Component/ui/ModalCard.jsx";
 import { useAuth } from "../Context/AuthContext.js";
@@ -17,7 +18,7 @@ import "../styles.css";
 
 const APPROVER_ROLES = ["account", "hod", "deputy_hod", "it_manager", "account_manager"];
 const NON_REQUESTER_ROLES = [...APPROVER_ROLES, "stores"];
-const DASHBOARD_TABS = ["inventory", "notifications", "requisition", "myreq", "approval", "fulfill", "audit", "departments"];
+const DASHBOARD_TABS = ["inventory", "notifications", "requisition", "myreq", "approval", "fulfill", "audit", "departments", "import"];
 
 const inferNotificationTone = (message) => {
   const normalizedMessage = String(message || "").toLowerCase();
@@ -64,6 +65,7 @@ const Dashboard = ({
   const isApprover = APPROVER_ROLES.includes(userRole);
   const canRequest = !NON_REQUESTER_ROLES.includes(userRole);
   const isAdmin = userRole === "admin";
+  const canImport = userRole === "admin" || userRole === "stores";
 
   const tabButtons = useMemo(() => {
     const tabs = [
@@ -84,13 +86,17 @@ const Dashboard = ({
       tabs.push({ key: "fulfill", label: "Fulfill" });
     }
 
+    if (canImport) {
+      tabs.push({ key: "import", label: "Import" });
+    }
+
     if (isAdmin) {
       tabs.push({ key: "audit",       label: "Audit Logs" });
       tabs.push({ key: "departments", label: "Departments" });
     }
 
     return tabs;
-  }, [canRequest, isAdmin, isApprover, userRole]);
+  }, [canImport, canRequest, isAdmin, isApprover, userRole]);
 
   /* The page heading used to be the fixed string "Inventory Dashboard", so it
      still said that while you were looking at Create Requisition or Audit
@@ -287,6 +293,18 @@ const Dashboard = ({
             </ModalCard>
           )}
         </section>
+      )}
+
+      {activeTab === "import" && canImport && (
+        <div
+          className="form-container"
+          id={getPanelId("import")}
+          role="tabpanel"
+          aria-labelledby={getTabId("import")}
+          tabIndex={0}
+        >
+          <ItemImport setInventory={setInventory} setNotification={showNotification} />
+        </div>
       )}
 
       {activeTab === "notifications" && (
