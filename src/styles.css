@@ -86,7 +86,7 @@
   --color-brand: #1d4ed8;
   --color-brand-dark: #1a3fae;
   --color-brand-soft: #e8eefc;
-  --color-bg-accent: linear-gradient(135deg, #1b2735 0%, #24344b 100%);
+  --color-bg-accent: #1b2735;
 
   --color-success: #15803d;
   --color-success-bg: #e8f5ec;
@@ -102,7 +102,7 @@
      is reserved for things that genuinely sit above the page. */
   --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
   --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.07);
-  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.10);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.07);
 
   /* Old names kept so the 48 existing var() references keep resolving; they
      now point at the tightened scale rather than the floating one. */
@@ -212,7 +212,7 @@ select:focus-visible {
    which is what made the application read as a marketing page rather than an
    operational tool. */
 .app-header {
-  background: linear-gradient(135deg, #22314b 0%, #31486e 100%);
+  background: #22314b;
   color: white;
   padding: var(--space-3) var(--space-6);
   margin-bottom: var(--space-4);
@@ -383,7 +383,7 @@ select:focus-visible {
   flex: 0 0 55%;
   position: relative;
   overflow: hidden;
-  background: linear-gradient(135deg, #0d1b3e 0%, #1a3a6e 50%, #1e5fa8 100%);
+  background: #1a3a6e;
   padding: var(--space-9);
 }
 
@@ -2174,7 +2174,7 @@ tr:hover {
   gap: var(--space-4);
   padding: var(--space-6);
   border-radius: var(--radius-lg);
-  background: linear-gradient(135deg, #2e9d5b 0%, #27b08f 100%);
+  background: var(--color-success);
   color: #fff;
   box-shadow: var(--shadow-md);
 }
@@ -2726,7 +2726,7 @@ tr:hover {
 .admin-guidance-card {
   padding: var(--space-5) var(--space-5);
   border-radius: var(--radius-md);
-  background: linear-gradient(135deg, #eef4ff 0%, #f8faff 100%);
+  background: var(--color-surface-muted);
   border: 1px solid var(--color-border);
 }
 
