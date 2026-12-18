@@ -118,6 +118,15 @@
   --radius-pill: 999px;
 
   --focus-ring: 0 0 0 3px rgba(29, 78, 216, 0.25);
+
+  /* ---- Control height -----------------------------------------------------
+     Inputs, selects and buttons that sit in the same row were each sized by
+     their own padding, so a search box, a sort select and an "Add" button
+     came out 32, 34 and 40px tall and never shared a baseline or a bottom
+     edge. One height per size, used by all three. */
+  --control-h: 2.5rem;     /* 40px — default */
+  --control-h-sm: 2rem;    /* 32px — table rows, toolbars */
+  --control-h-xs: 1.75rem; /* 28px — pagination, chips you can click */
 }
 
 * {
@@ -782,34 +791,33 @@ select:focus-visible {
 }
 
 .inventory-list {
-  background: var(--color-surface);
+  /* Same container as every other tab panel (.form-container): muted fill,
+     hairline border, 24px inset. It was a white card with a drop shadow
+     sitting inside a white card, with its own 20px inset, so its edges lined
+     up with nothing around it. */
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
-  overflow: hidden;
-  box-shadow: var(--shadow-medium);
+  padding: var(--space-6);
 }
 
 .inventory-list__header {
-  padding: var(--space-5);
-  border-bottom: 1px solid var(--color-border);
+  display: grid;
+  gap: var(--space-4);
+  margin-bottom: var(--space-4);
 }
 
 .inventory-list__header h2 {
   color: var(--color-text);
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
 }
 
 .inventory-list__summary {
-  margin-bottom: 0;
-}
-
-.inventory-list__add-btn {
-  margin: var(--space-4) 0;
+  margin: 0;
 }
 
 .inventory-list__toolbar {
-  margin-top: var(--space-2);
+  margin: 0;
 }
 
 .inventory-list__toolbar-field {
@@ -3303,5 +3311,271 @@ tr:hover {
 
   .approval-card__requester {
     max-width: none;
+  }
+}
+
+
+/* ============================================================================
+   LAYOUT CONSISTENCY
+   Rules that make the pieces above line up with each other. Everything here
+   uses the tokens at the top of the file; nothing introduces a new measure.
+   ========================================================================= */
+
+/* ---- Panel titles ---------------------------------------------------------
+   Every tab panel opens with a title, and they were five different sizes and
+   three different gaps: Inventory Management 18px, Create Requisition 22px,
+   Notifications 18px, Department Management 22px plus a 20px margin on top of
+   its wrapper's own. One step, no margin of its own — the container's gap
+   decides the spacing. */
+.feature-panel__header h2,
+.feature-panel__header h3,
+.form-container h3,
+.inventory-list__header h2,
+.audit-header__title {
+  margin: 0;
+  font-size: var(--text-xl);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-tight);
+  color: var(--color-text);
+}
+
+.form-container > h3 {
+  margin-bottom: var(--space-5);
+}
+
+.feature-panel__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+/* Title and its trailing meta/actions share one row and one centre line. */
+.section-header__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.section-header__actions .summary-text {
+  margin: 0;
+}
+
+/* Sub-sections inside a panel (Stock Alerts, Recent Activity) are one step
+   below the panel title, wherever they come from. */
+.notif-section__title,
+.stock-alert__title {
+  font-size: var(--text-lg);
+  line-height: var(--leading-tight);
+}
+
+/* ---- Buttons --------------------------------------------------------------
+   `btn-sm` and `btn-xs` were used 21 times and defined nowhere, so every
+   "small" button rendered at full size — the Audit Log filters, pagination and
+   the approval actions were all as large as a primary action. */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  min-height: var(--control-h);
+  line-height: var(--leading-snug);
+}
+
+.btn-sm {
+  min-height: var(--control-h-sm);
+  padding: var(--space-1) var(--space-4);
+  font-size: var(--text-sm);
+}
+
+.btn-xs {
+  min-height: var(--control-h-xs);
+  padding: var(--space-1) var(--space-3);
+  font-size: var(--text-xs);
+}
+
+.btn-compact {
+  min-height: var(--control-h-xs);
+}
+
+/* ---- Form controls --------------------------------------------------------
+   One height and one label style for every input and select, whichever
+   wrapper it sits in (.form-group, .toolbar-field, the audit/approval bars). */
+.form-group input,
+.form-group select,
+.toolbar-field input,
+.toolbar-field select,
+.approval-search,
+.approval-status-filter {
+  min-height: var(--control-h);
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.toolbar-field input:focus,
+.toolbar-field select:focus,
+.approval-search:focus,
+.approval-status-filter:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: var(--focus-ring);
+}
+
+.audit-search,
+.audit-date-input,
+.audit-pagesize {
+  min-height: var(--control-h-sm);
+}
+
+.form-group label,
+.form-group > span,
+.toolbar-field > span {
+  margin-bottom: 0;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  line-height: var(--leading-snug);
+  color: var(--color-text-muted);
+}
+
+.form-group {
+  gap: var(--space-2);
+}
+
+.toolbar-field {
+  gap: var(--space-2);
+}
+
+/* Fields in a row sit on a common bottom edge, so a button beside them lines
+   up with the inputs rather than with their labels. */
+.toolbar-row,
+.filter-toolbar,
+.lookup-toolbar {
+  align-items: flex-end;
+}
+
+/* ---- Header bar -----------------------------------------------------------
+   Nav links were 41px and the header buttons 46px, so the row stepped up and
+   down across the bar. Everything in it is one control height. */
+.app-nav__link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--control-h);
+}
+
+.app-header .btn {
+  min-height: var(--control-h);
+  padding-top: var(--space-1);
+  padding-bottom: var(--space-1);
+}
+
+/* ---- Audit header ---------------------------------------------------------
+   Was an inline-styled flex div beside the title; the title, count and
+   Refresh button had three different centre lines. */
+.audit-header {
+  justify-content: space-between;
+}
+
+.audit-header__meta {
+  display: flex;
+  align-items: center;
+  gap: var(--space-4);
+  flex-wrap: wrap;
+}
+
+.audit-refresh {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+/* ---- Approval queue controls and reject panel -----------------------------
+   Eight class names the component uses and the stylesheet never defined, so
+   the search box, status filter and reject form rendered as bare browser
+   controls with no spacing between them. */
+.approval-shell {
+  display: grid;
+  gap: var(--space-4);
+}
+
+.approval-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+
+.approval-search {
+  flex: 1 1 240px;
+  min-width: 200px;
+}
+
+.approval-reject-panel {
+  display: grid;
+  gap: var(--space-2);
+  width: 100%;
+}
+
+.approval-reject-panel__label {
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+}
+
+.approval-reject-panel__textarea {
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  resize: vertical;
+}
+
+.approval-reject-panel__textarea:focus {
+  outline: none;
+  border-color: var(--color-brand);
+  box-shadow: var(--focus-ring);
+}
+
+.approval-reject-panel__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.audit-pagination__ellipsis {
+  padding: 0 var(--space-1);
+  color: var(--color-text-muted);
+}
+
+/* ---- Small screens: stop nesting full-size insets ---------------------------
+   Page container (8) + dashboard card (32) + panel (24) left 64px of a 390px
+   screen as padding before any content, and the table scrolled sideways in
+   what remained. */
+@media (max-width: 640px) {
+  .dashboard-container {
+    padding: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .form-container,
+  .inventory-list {
+    padding: var(--space-4);
+  }
+
+  .section-header__actions {
+    width: 100%;
+    justify-content: space-between;
   }
 }
