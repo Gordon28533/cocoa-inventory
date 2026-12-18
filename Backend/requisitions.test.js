@@ -568,7 +568,8 @@ describe("/requisitions routes", () => {
 
         if (sql.startsWith("UPDATE requisitions SET")) {
           updates.push({ sql, params });
-          return [{ affectedRows: 2 }];
+          assert.ok(sql.includes("status IN"), "the claim must guard on the current status");
+          return [[{ id: 1 }, { id: 2 }]];
         }
 
         if (sql.includes("INSERT INTO audit_logs")) {
@@ -596,7 +597,7 @@ describe("/requisitions routes", () => {
         // Third parameter is the quantity repeated in the "quantity >= ?" guard.
         assert.deepEqual(inventoryUpdates[0].params, [3, "INV-1", 3]);
         assert.equal(updates.length, 1);
-        assert.deepEqual(updates[0].params, ["fulfilled", 8, 1, 2]);
+        assert.deepEqual(updates[0].params, ["fulfilled", 8, 1, 2, "ho_account_approved", "account_approved"]);
         assert.deepEqual(auditEntries, [[8, "fulfill", "batch-200", null]]);
       }
     );
@@ -616,6 +617,10 @@ describe("/requisitions routes", () => {
           return [[
             { id: 3, item_id: "INV-2", quantity: 5, status: "account_approved", unique_code: "LOW201", department: "Branch" }
           ]];
+        }
+
+        if (sql.startsWith("UPDATE requisitions SET")) {
+          return [[{ id: 3 }]];
         }
 
         if (sql.includes("SELECT id, quantity FROM inventory WHERE id = ?")) {
@@ -658,6 +663,10 @@ describe("/requisitions routes", () => {
           ]];
         }
 
+        if (sql.startsWith("UPDATE requisitions SET")) {
+          return [[{ id: 9 }]];
+        }
+
         if (sql.includes("SELECT id, quantity FROM inventory WHERE id = ?")) {
           assert.ok(sql.includes("FOR UPDATE"), "stock read must lock the row");
           return [[{ id: "INV-3", quantity: 4 }]];   // looks sufficient
@@ -692,6 +701,50 @@ describe("/requisitions routes", () => {
     );
 
     assert.equal(rolledBack, true, "the transaction must roll back, leaving stock untouched");
+  });
+
+  it("rejects a second concurrent fulfilment and never deducts stock twice", async () => {
+    // Both requests pass the pre-transaction status check. The second one's
+    // guarded UPDATE matches no rows because the first already claimed them.
+    const token = createTestToken({ id: 8, role: "stores" });
+    let inventoryDeductions = 0;
+    let rolledBack = false;
+
+    const db = createMockDb({
+      async execute(sql) {
+        if (sql.includes("FROM requisitions WHERE batch_id = ?")) {
+          return [[
+            { id: 11, item_id: "INV-4", quantity: 2, status: "account_approved", unique_code: "DUP1", department: "Branch" }
+          ]];
+        }
+        if (sql.startsWith("UPDATE requisitions SET")) {
+          return [[]]; // already claimed by the first request
+        }
+        if (sql.includes("UPDATE inventory SET quantity = quantity - ?")) {
+          inventoryDeductions += 1;
+          return [[{ id: "INV-4" }]];
+        }
+        throw new Error(`Unexpected SQL: ${sql}`);
+      }
+    });
+    db.rollback = async () => { rolledBack = true; };
+
+    await withTestApp(
+      { databaseManager: createMockDatabaseManager({ db }) },
+      async ({ baseUrl }) => {
+        const { response, data } = await fetchJson(baseUrl, "/requisitions/batch/batch-dup/fulfill", {
+          method: "PUT",
+          headers: authHeaders(token),
+          body: JSON.stringify({ unique_code: "DUP1", receiver_id: "RCV-1" })
+        });
+
+        assert.equal(response.status, 400);
+        assert.match(data.error, /already fulfilled/i);
+      }
+    );
+
+    assert.equal(inventoryDeductions, 0, "stock must not be deducted when the claim fails");
+    assert.equal(rolledBack, true);
   });
 
   it("rejects single-item fulfillment when the unique code does not match", async () => {
