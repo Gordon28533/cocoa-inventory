@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import PropTypes from "prop-types";
 import StateNotice from "./ui/StateNotice.jsx";
 import { useAuth } from "../Context/AuthContext.js";
 import { api } from "../utils/api.js";
@@ -63,6 +64,8 @@ const RefreshIcon = ({ spinning }) => (
     />
   </svg>
 );
+
+RefreshIcon.propTypes = { spinning: PropTypes.bool };
 
 // ─── component ───────────────────────────────────────────────────────────────
 const AuditLogViewer = () => {
