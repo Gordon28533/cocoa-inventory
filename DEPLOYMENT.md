@@ -113,23 +113,14 @@ CI=true npm test -- --watch=false
 
 ## 7. Start the backend
 
-### With PM2
+### Plain Node
 
 ```bash
 cd /opt/inventory-system
-pm2 start ecosystem.config.cjs
-pm2 save
+npm run start-backend
 ```
 
-Useful PM2 commands:
-
-```bash
-pm2 status
-pm2 logs inventory-system
-pm2 restart inventory-system
-```
-
-The repository includes a ready-to-use PM2 config in [ecosystem.config.cjs](/C:/Users/PC/inventory-system/ecosystem.config.cjs).
+To keep it running after you log out, use your process manager of choice (systemd, PM2 with `pm2 start Backend/server.js --name inventory-system`, or a container). The hosted setup on Render needs none of this: it starts the API from `render.yaml`.
 
 ## 8. Verify the deployment
 

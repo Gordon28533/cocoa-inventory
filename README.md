@@ -243,7 +243,6 @@ The backend serves the production React build from `build/` when started through
 
 Production helpers:
 
-- [ecosystem.config.cjs](/C:/Users/PC/inventory-system/ecosystem.config.cjs) for PM2
 - [smoke-startup.mjs](/C:/Users/PC/inventory-system/scripts/smoke-startup.mjs) for `/health` and optional login smoke checks
 
 ## Notes
