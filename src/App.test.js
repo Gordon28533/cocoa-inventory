@@ -204,4 +204,20 @@ describe("App", () => {
 
     expect(screen.queryByText(/My Requisitions/i)).not.toBeInTheDocument();
   });
+
+  it("shows an error with a retry instead of an empty inventory when the fetch fails", async () => {
+    setSession({ token: "stores-token", role: "stores", user: "Stores Officer" });
+    api.validateToken.mockResolvedValue({ id: 8, staffName: "Stores Officer", role: "stores" });
+    api.getItems.mockRejectedValueOnce(new Error("Network down"));
+    api.getItems.mockResolvedValueOnce([{ id: 1, name: "Cocoa bags", quantity: 3 }]);
+
+    window.history.pushState({}, "", "/dashboard");
+    render(<App />);
+
+    expect(await screen.findByText(/could not load inventory/i)).toBeTruthy();
+    expect(screen.queryByText(/low stock|out of stock/i)).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    await waitFor(() => expect(screen.queryByText(/could not load inventory/i)).toBeNull());
+  });
 });

@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { BrowserRouter as Router, Navigate, NavLink, Route, Routes } from "react-router-dom";
 import StockAlert from "./Component/StockAlert.jsx";
+import StateNotice from "./Component/ui/StateNotice.jsx";
 import AuditLogViewer from "./Component/AuditLogViewer.jsx";
 import RoleBasedRoute from "./Component/RoleBasedRoute.jsx";
 import { AuthProvider, useAuth } from "./Context/AuthContext.js";
@@ -10,7 +11,7 @@ import Dashboard from "./Pages/Dashboard.js";
 import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
-import { api } from "./utils/api.js";
+import { fetchAllItems } from "./utils/fetchAllItems.js";
 import { USER_ROLE_OPTIONS, APP_NAME, APP_LOGO, ORG_NAME } from "./config/constants.js";
 import "./styles.css";
 
@@ -25,6 +26,8 @@ const AppContent = () => {
   const { token, role, user, staffId, currentPath, logout, isAuthChecked, errorMsg } = useAuth();
   const [inventory, setInventory] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [inventoryError, setInventoryError] = useState("");
+  const [reloadKey, setReloadKey] = useState(0);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -41,10 +44,11 @@ const AppContent = () => {
 
     let isMounted = true;
     setIsLoading(true);
+    setInventoryError("");
 
     const loadInventory = async () => {
       try {
-        const inventoryData = await api.getItems();
+        const inventoryData = await fetchAllItems();
 
         if (isMounted) {
           setInventory(inventoryData);
@@ -52,7 +56,9 @@ const AppContent = () => {
       } catch (error) {
         console.error("Inventory fetch error:", error);
         if (isMounted) {
-          setInventory([]);
+          // Keep any previously loaded data, and say so: an empty list with no
+          // alerts would look like "no stock" instead of "could not load".
+          setInventoryError(error?.message || "Could not load inventory.");
         }
       } finally {
         if (isMounted) {
@@ -66,7 +72,7 @@ const AppContent = () => {
     return () => {
       isMounted = false;
     };
-  }, [isAuthChecked, token]);
+  }, [isAuthChecked, token, reloadKey]);
 
   useEffect(() => {
     if (!token) {
@@ -156,7 +162,18 @@ const AppContent = () => {
             </header>
           )}
 
-          {!isLoading && token && role === "stores" && <StockAlert inventory={inventory} />}
+          {!isLoading && token && inventoryError && (
+            <StateNotice tone="error">
+              <span>
+                Could not load inventory ({inventoryError}). Stock levels and alerts may be missing or out of date.{" "}
+              </span>
+              <button type="button" className="btn btn-secondary" onClick={() => setReloadKey((key) => key + 1)}>
+                Retry
+              </button>
+            </StateNotice>
+          )}
+
+          {!isLoading && token && !inventoryError && role === "stores" && <StockAlert inventory={inventory} />}
 
           <main id="main-content" tabIndex={-1}>
             <Routes>

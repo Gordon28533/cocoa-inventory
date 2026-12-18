@@ -7,6 +7,7 @@ import { useAuth } from "../Context/AuthContext.js";
 import StateNotice from "./ui/StateNotice.jsx";
 import BarcodeScanner from "./BarcodeScanner.jsx";
 import { api } from "../utils/api.js";
+import { fetchAllItems } from "../utils/fetchAllItems.js";
 import { ITEM_TYPES, PRINTER_CATEGORIES, TONER_COLOURS, UNIT_OPTIONS } from "../config/constants.js";
 
 const EMPTY_ITEM = {
@@ -111,7 +112,7 @@ const InventoryForm = ({
 
     const fetchItems = async () => {
       try {
-        const data = await api.getItems();
+        const data = await fetchAllItems();
         if (isMounted) setFetchedItems(Array.isArray(data) ? data : []);
       } catch (error) {
         if (isMounted) setFetchedItems([]);
