@@ -1,35 +1,37 @@
 @echo off
-setlocal enabledelayedexpansion
+REM PostgreSQL backup for the inventory system (Windows).
+REM Usage: set DATABASE_URL=postgresql://user:pass@host:5432/db  then run scripts\backup.bat
+REM Needs pg_dump / pg_restore on PATH (PostgreSQL client tools).
+setlocal
 
-set BACKUP_DIR=C:\backups\inventory-system
-set APP_DIR=C:\opt\inventory-system
-set DB_NAME=CMC_Inventory
-set DB_USER=cocoa_user
-set DB_PASS=your_secure_password
-set RETENTION_DAYS=7
+if "%DATABASE_URL%"=="" (
+  echo Set DATABASE_URL to your Postgres connection string first.
+  exit /b 1
+)
+if "%BACKUP_DIR%"=="" set BACKUP_DIR=%~dp0..\backups
+if "%RETENTION_DAYS%"=="" set RETENTION_DAYS=14
 
 if not exist "%BACKUP_DIR%" mkdir "%BACKUP_DIR%"
 
-for /f "tokens=2 delims==" %%a in ('wmic OS Get localdatetime /value') do set "dt=%%a"
-set TIMESTAMP=%dt:~0,8%_%dt:~8,6%
+for /f %%a in ('powershell -NoProfile -Command "Get-Date -Format yyyyMMdd_HHmmss"') do set STAMP=%%a
+set OUT=%BACKUP_DIR%\inventory_%STAMP%.dump
 
-echo Starting backup process...
+echo Dumping database...
+pg_dump --format=custom --no-owner --no-privileges --dbname="%DATABASE_URL%" --file="%OUT%.partial"
+if errorlevel 1 (
+  del "%OUT%.partial" 2>nul
+  echo Backup failed.
+  exit /b 1
+)
+pg_restore --list "%OUT%.partial" >nul
+if errorlevel 1 (
+  del "%OUT%.partial" 2>nul
+  echo Backup verification failed: dump is not readable by pg_restore.
+  exit /b 1
+)
+move /y "%OUT%.partial" "%OUT%" >nul
 
-echo Creating database backup...
-mysqldump -u "%DB_USER%" -p"%DB_PASS%" "%DB_NAME%" > "%BACKUP_DIR%\database_%TIMESTAMP%.sql"
+forfiles /p "%BACKUP_DIR%" /m inventory_*.dump /d -%RETENTION_DAYS% /c "cmd /c del @path" 2>nul
 
-REM Optional compression step if 7-Zip is available:
-REM "C:\Program Files\7-Zip\7z.exe" a "%BACKUP_DIR%\database_%TIMESTAMP%.sql.gz" "%BACKUP_DIR%\database_%TIMESTAMP%.sql"
-REM del "%BACKUP_DIR%\database_%TIMESTAMP%.sql"
-
-echo Creating application backup...
-powershell -Command "Compress-Archive -Path '%APP_DIR%\*' -DestinationPath '%BACKUP_DIR%\app_%TIMESTAMP%.zip' -Exclude 'node_modules','build','.git','backups','*.log'"
-
-echo Cleaning up old backups...
-forfiles /p "%BACKUP_DIR%" /s /m database_*.sql /d -%RETENTION_DAYS% /c "cmd /c del @path" 2>nul
-forfiles /p "%BACKUP_DIR%" /s /m app_*.zip /d -%RETENTION_DAYS% /c "cmd /c del @path" 2>nul
-
-echo Backup completed successfully.
-echo Backup location: %BACKUP_DIR%
-
-pause
+echo Backup OK: %OUT%
+echo Reminder: copy it somewhere OFF this machine (see docs\backup-and-restore.md).
