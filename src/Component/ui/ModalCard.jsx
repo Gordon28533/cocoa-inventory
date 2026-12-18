@@ -72,14 +72,16 @@ const ModalCard = ({ title, children, minWidth = 320, maxWidth = 520, onClose, c
 
   return (
     <div className="modal-overlay" role="dialog" aria-modal="true" aria-label={title}>
-      <div className="modal-card" style={{ minWidth, maxWidth }} ref={modalRef}>
+      <div className="modal-card" style={{ minWidth: `min(${minWidth}px, 100%)`, maxWidth }} ref={modalRef}>
         {onClose && (
           <button type="button" className="modal-card__close" onClick={onClose} aria-label={closeLabel}>
             X
           </button>
         )}
         {title && <h3 className="modal-card-title">{title}</h3>}
-        {children}
+        {/* Only the body scrolls, so the title and close button stay visible
+            and a tall form can never push its buttons off screen. */}
+        <div className="modal-card__body">{children}</div>
       </div>
     </div>
   );

@@ -1537,28 +1537,65 @@ tr:hover {
 
 .modal-overlay {
   position: fixed;
-  top: 0;
-  left: 0;
-  width: 100vw;
-  height: 100vh;
+  inset: 0;
   background: rgba(15, 23, 42, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
+  padding: var(--space-4);
   z-index: 1000;
 }
 
+/* The card never grows taller than the viewport: the title stays put and
+   .modal-card__body scrolls. 100dvh follows the mobile browser toolbar;
+   100vh is the fallback for older browsers. */
 .modal-card {
   background: var(--color-surface);
-  padding: var(--space-7);
+  padding: var(--space-7) var(--space-7) 0;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-medium);
   width: min(92vw, 520px);
+  max-height: calc(100vh - 2 * var(--space-4));
+  max-height: calc(100dvh - 2 * var(--space-4));
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
   position: relative;
 }
 
 .modal-card-title {
+  flex: 0 0 auto;
   margin-bottom: var(--space-4);
+  padding-right: 48px; /* clear of the close button */
+}
+
+.modal-card__body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  -webkit-overflow-scrolling: touch;
+  /* Keeps focus rings from being clipped by the scroll area. */
+  margin: 0 calc(-1 * var(--space-2));
+  padding: var(--space-1) var(--space-2) 0;
+}
+
+/* Action buttons stay pinned to the bottom of the visible card while the
+   form scrolls behind them. */
+.modal-card__body .modal-actions {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
+  background: var(--color-surface);
+  padding: var(--space-3) 0 var(--space-5);
+  margin-top: var(--space-3);
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 480px) {
+  .modal-overlay { padding: var(--space-2); }
+  .modal-card { padding: var(--space-5) var(--space-4) 0; width: 100%; }
+  .modal-card__close { top: 10px; right: 10px; }
 }
 
 .modal-card__close {
