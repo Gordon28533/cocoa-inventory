@@ -62,7 +62,6 @@ describe("InventoryForm", () => {
     renderForm(<InventoryForm setInventory={setInventory} showPreview />);
 
     expect(await screen.findByText(/Current Inventory Items/i)).toBeInTheDocument();
-    expect(screen.getByText(/Narrows the item suggestions below to that category/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Category/i), {
       target: { value: "General Stock" }
@@ -103,8 +102,6 @@ describe("InventoryForm", () => {
     await waitFor(() => {
       expect(screen.getByRole("status")).toHaveTextContent(/Item added successfully!/i);
     });
-
-    expect(screen.getByLabelText(/Quantity/i)).toHaveAttribute("aria-describedby", expect.stringContaining("inventory-form-quantity-help"));
   });
 
   it("supports edit mode through the passed handlers without fetching preview items", async () => {

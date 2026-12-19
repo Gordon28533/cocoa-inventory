@@ -94,9 +94,7 @@ const InventoryForm = ({
   const [message, setMessage]         = useState("");
   const [showScanner, setShowScanner] = useState(false);
 
-  const categoryHelpId = "inventory-form-category-help";
-  const quantityHelpId = "inventory-form-quantity-help";
-  const messageId      = message ? "inventory-form-message" : undefined;
+  const messageId = message ? "inventory-form-message" : undefined;
 
   useEffect(() => {
     setItem(normalizeItem(initialItem || EMPTY_ITEM));
@@ -311,9 +309,6 @@ const InventoryForm = ({
             >
               <span aria-hidden="true">📷</span> Scan Barcode
             </button>
-            <span className="barcode-scan-hint">
-              Scan to auto-fill Item ID &amp; Name
-            </span>
           </div>
         )}
 
@@ -344,17 +339,12 @@ const InventoryForm = ({
               })}
               required
               disabled={isSubmitting || isEdit}
-              aria-describedby={categoryHelpId}
             >
               <option value="">Select Category</option>
               <option value="Toner Stock">Toner Stock</option>
               <option value="Stationery Stock">Stationery Stock</option>
               <option value="General Stock">General Stock</option>
             </select>
-            <span id={categoryHelpId} className="field-help">
-              Narrows the item suggestions below to that category. Leave it and
-              pick an item, and the category fills itself in.
-            </span>
           </div>
 
           {/* ── Item ID (type to search) ── */}
@@ -392,7 +382,7 @@ const InventoryForm = ({
           </div>
         </div>
 
-        <div className="form-row">
+        <div className="form-row form-row--single">
           {/* ── Item Name (searchable datalist) ── */}
           <div className="form-group">
             <label htmlFor="name">Item Name *</label>
@@ -415,7 +405,9 @@ const InventoryForm = ({
               ))}
             </datalist>
           </div>
+        </div>
 
+        <div className="form-row form-row--three">
           {/* ── Type (suggested, but not restricted to the suggestions) ──
               A closed dropdown left the storekeeper stuck whenever a real item
               did not fit a listed type. This is a text box with suggestions:
@@ -439,14 +431,8 @@ const InventoryForm = ({
                 <option key={t} value={t} />
               ))}
             </datalist>
-            <span className="field-help">
-              Filled in from the item you pick. Change it, or type a new type
-              if none of the suggestions fit.
-            </span>
           </div>
-        </div>
 
-        <div className="form-row">
           {/* ── Quantity ── */}
           <div className="form-group">
             <label htmlFor="quantity">Quantity *</label>
@@ -459,11 +445,8 @@ const InventoryForm = ({
               min="0"
               required
               disabled={isSubmitting}
-              aria-describedby={[quantityHelpId, messageId].filter(Boolean).join(" ") || undefined}
+              aria-describedby={messageId}
             />
-            <span id={quantityHelpId} className="field-help">
-              Enter the available stock quantity you want recorded for this item.
-            </span>
           </div>
 
           {/* ── Unit of issue ──
@@ -483,9 +466,6 @@ const InventoryForm = ({
                 <option key={u} value={u}>{u}</option>
               ))}
             </select>
-            <span className="field-help">
-              How this item is issued — requesters see this, they do not choose it.
-            </span>
           </div>
         </div>
 
@@ -504,9 +484,6 @@ const InventoryForm = ({
                 maxLength={100}
                 autoComplete="off"
               />
-              <span className="field-help">
-                Which printer this cartridge fits.
-              </span>
             </div>
 
             <div className="form-group">
