@@ -2,6 +2,7 @@ import express from "express";
 import {
   badRequest,
   forbidden,
+  isDuplicateEntryError,
   isForeignKeyConstraintError,
   logUnexpectedError,
   notFound,
@@ -19,6 +20,11 @@ const cleanOptional = (value) => {
   const text = value == null ? "" : String(value).trim();
   return text === "" ? null : text;
 };
+
+const sendConflict = (res, id) =>
+  res.status(409).json({
+    error: `An item with ID "${id}" already exists. Use a different Item ID, or edit the existing item to change its quantity.`
+  });
 
 // Same cut-off the stock list uses for its "Low" badge.
 const LOW_STOCK_THRESHOLD = 10;
@@ -168,6 +174,13 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
         colour: cleanOptional(colour)
       });
     } catch (error) {
+      /* Item ID is the primary key. Re-adding an ID that already exists used
+         to fall through to a bare 500 "Failed to add item", which gave the
+         admin no hint that the real problem was a duplicate ID. It is a
+         client mistake, so say so, with the ID and what to do about it. */
+      if (isDuplicateEntryError(error)) {
+        return sendConflict(res, id.trim());
+      }
       logUnexpectedError(console, "Error adding item", error);
       return serverError(res, "Failed to add item", error);
     }

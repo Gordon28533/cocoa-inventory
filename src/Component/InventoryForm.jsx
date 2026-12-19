@@ -84,7 +84,8 @@ const InventoryForm = ({
   onSubmit       = undefined,
   onCancel       = undefined,
   isEdit         = false,
-  showPreview    = false
+  showPreview    = false,
+  existingIds    = []
 }) => {
   const { token } = useAuth();
   const [item, setItem]               = useState(() => normalizeItem(initialItem || EMPTY_ITEM));
@@ -123,6 +124,13 @@ const InventoryForm = ({
     fetchItems();
     return () => { isMounted = false; };
   }, [isEdit, showPreview, token]);
+
+  // The ID is the inventory's primary key, so adding one that is already in
+  // stock can only fail. Say so before submitting rather than after.
+  const idAlreadyExists = useMemo(() => {
+    const typed = String(item.id || "").trim().toLowerCase();
+    return !isEdit && typed !== "" && existingIds.some((id) => String(id).trim().toLowerCase() === typed);
+  }, [existingIds, isEdit, item.id]);
 
   // Items available in the currently-selected category
   const stockOptions = useMemo(() => {
@@ -370,6 +378,12 @@ const InventoryForm = ({
             {/* Suggestions narrow as the user types; scoped to the category
                 once one is chosen. Each one names the item and its type, so
                 the ID is not the only thing on offer. */}
+            {idAlreadyExists && (
+              <span className="field-help" role="alert">
+                An item with ID &quot;{item.id.trim()}&quot; is already in stock. Edit that
+                item to change its quantity, or use a different ID.
+              </span>
+            )}
             <datalist id="inventory-id-options">
               {searchPool.map((s) => (
                 <option key={s.id} value={s.id} label={suggestionLabel(s.name, s.type)} />
@@ -562,7 +576,8 @@ InventoryForm.propTypes = {
   onSubmit:     PropTypes.func,
   onCancel:     PropTypes.func,
   isEdit:       PropTypes.bool,
-  showPreview:  PropTypes.bool
+  showPreview:  PropTypes.bool,
+  existingIds:  PropTypes.arrayOf(PropTypes.string)
 };
 
 export default InventoryForm;
