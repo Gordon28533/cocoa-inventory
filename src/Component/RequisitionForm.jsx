@@ -110,7 +110,8 @@ const RequisitionForm = ({ setNotification }) => {
 
   /* Picking a suggestion. The server only says ok / low / out, never how many:
      out of stock -> not added and the requester is told it is not available;
-     low -> added, with a heads-up that stock is running low. */
+     low -> added, with a heads-up. The server sends "low" to stores/admin
+     only; requesters just ever see ok or out. */
   const chooseItem = (item) => {
     if (item.status === "out") {
       showNotification(`${item.name} is not available.`);

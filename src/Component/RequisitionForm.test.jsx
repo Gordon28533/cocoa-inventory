@@ -175,7 +175,7 @@ describe("RequisitionForm", () => {
     expect(api.lookupItem).not.toHaveBeenCalled();
   });
 
-  it("warns that an item is low in stock but still lets it be requested", async () => {
+  it("tells stores or admin an item is low in stock but still lets it be requested", async () => {
     const setNotification = jest.fn();
     respondWith({ ...laptop, status: "low" });
     renderForm({ setNotification });

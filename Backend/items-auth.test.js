@@ -245,8 +245,17 @@ describe("/items auth flow", () => {
       const { response, data, seenParams } = await lookup("user", "A4", rows);
       assert.equal(response.status, 200);
       assert.deepEqual(seenParams, ["%a4%", "%a4%", "a4%", "a4%"]);
-      assert.deepEqual(data, { items: rows });
+      // A department user never sees "low": it is reported as plain "ok".
+      assert.deepEqual(data, { items: rows.map((r) => (r.status === "low" ? { ...r, status: "ok" } : r)) });
       assert.equal(JSON.stringify(data).includes("quantity"), false);
+    });
+
+    it("never tells a department user an item is low, but does tell stores", async () => {
+      const rows = [{ id: "INV-2", name: "A4 Envelope", status: "low" }];
+      const asUser = await lookup("user", "A4", rows);
+      assert.equal(asUser.data.items[0].status, "ok");
+      const asStores = await lookup("stores", "A4", rows);
+      assert.equal(asStores.data.items[0].status, "low");
     });
 
     it("escapes LIKE wildcards typed by the user", async () => {

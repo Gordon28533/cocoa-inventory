@@ -56,7 +56,7 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
 
   // Type-ahead suggestions for requesters. Returns items whose name or code
   // contains what was typed (prefix matches first), with a coarse status —
-  // "ok", "low" or "out" — and never a quantity. At least two characters are
+  // "ok", "low" (stores/admin only) or "out" — and never a quantity. At least two characters are
   // required and at most 8 suggestions come back, so this cannot be used to
   // dump the catalogue. The low threshold matches the stock list's "Low" band.
   router.get("/items/lookup", requireAuth, requireDatabase, async (req, res) => {
@@ -71,6 +71,10 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     const contains = `%${escaped}%`;
     const prefix = `${escaped}%`;
 
+    // Only stores and admin are told an item is running low. Everyone else
+    // gets just "ok" or "out", so a requester can never infer how much is left.
+    const showLow = canViewInventory(req.user);
+
     try {
       const [rows] = await db.execute(
         `SELECT id, name, category, type, unit, printer_model, colour,
@@ -83,7 +87,9 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
          LIMIT 8`,
         [contains, contains, prefix, prefix]
       );
-      res.json({ items: rows });
+      res.json({
+        items: showLow ? rows : rows.map((r) => (r.status === "low" ? { ...r, status: "ok" } : r))
+      });
     } catch (error) {
       logUnexpectedError(console, "Error looking up item", error);
       return serverError(res, "Failed to check item availability", error);
