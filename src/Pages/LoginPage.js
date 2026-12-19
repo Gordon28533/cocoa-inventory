@@ -2,6 +2,7 @@ import React, { useEffect, useLayoutEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../Context/AuthContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
+import useAutoDismiss from "../hooks/useAutoDismiss.js";
 import { api } from "../utils/api.js";
 import { APP_NAME, APP_LOGO, ORG_NAME } from "../config/constants.js";
 import "../styles.css";
@@ -14,6 +15,8 @@ const LoginPage = () => {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState("");
   const [helpMessage, setHelpMessage] = useState("");
+  useAutoDismiss(error, () => setError(""));
+  useAutoDismiss(helpMessage, () => setHelpMessage(""));
   const navigate = useNavigate();
   const { login } = useAuth();
   const subtitleId = "login-subtitle";
@@ -111,12 +114,14 @@ const LoginPage = () => {
           {error && (
             <div id="login-error" className="error login-error" role="alert">
               {error}
+              <button type="button" className="state-notice__close" aria-label="Dismiss message" onClick={() => setError("")}>×</button>
             </div>
           )}
 
           {helpMessage && (
             <div className="login-help" role="status">
               {helpMessage}
+              <button type="button" className="state-notice__close" aria-label="Dismiss message" onClick={() => setHelpMessage("")}>×</button>
             </div>
           )}
 

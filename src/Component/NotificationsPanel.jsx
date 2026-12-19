@@ -12,7 +12,7 @@ const LOW_THRESHOLD    = 10;
 const MEDIUM_THRESHOLD = 30;
 
 // ── Role sets ─────────────────────────────────────────────────────────────────
-const STOCK_ALERT_ROLES  = new Set(["admin", "stores", "it_manager"]);
+const STOCK_ALERT_ROLES  = new Set(["admin", "stores"]);
 const APPROVER_ROLES     = new Set(["account", "hod", "deputy_hod", "it_manager", "account_manager"]);
 
 // Show batches updated within this many days in the Recent Activity section

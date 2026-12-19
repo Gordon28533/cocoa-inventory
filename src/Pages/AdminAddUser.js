@@ -528,7 +528,7 @@ const AdminAddUser = () => {
 
       {message && !editUser && (
         <div id="admin-create-user-message">
-          <StateNotice tone={messageTone}>{message}</StateNotice>
+          <StateNotice tone={messageTone} onDismiss={() => setMessage("")}>{message}</StateNotice>
         </div>
       )}
 
@@ -754,7 +754,7 @@ const AdminAddUser = () => {
               />
             </label>
 
-            {message && <StateNotice tone="error">{message}</StateNotice>}
+            {message && <StateNotice tone="error" onDismiss={() => setMessage("")}>{message}</StateNotice>}
 
             <div className="modal-actions">
               <button type="button" onClick={closeEditModal} className="btn btn-secondary" disabled={savingUser}>
@@ -886,7 +886,7 @@ const AdminAddUser = () => {
           </button>
           {changePwMsg && (
             <div id="admin-change-password-message">
-              <StateNotice tone={changePasswordTone}>{changePwMsg}</StateNotice>
+              <StateNotice tone={changePasswordTone} onDismiss={() => setChangePwMsg("")}>{changePwMsg}</StateNotice>
             </div>
           )}
         </form>

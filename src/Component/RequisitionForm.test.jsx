@@ -7,7 +7,8 @@ import { useDepartments } from "../Context/DepartmentsContext.js";
 
 jest.mock("../utils/api.js", () => ({
   api: {
-    createRequisition: jest.fn()
+    createRequisition: jest.fn(),
+    lookupItem: jest.fn()
   }
 }));
 
@@ -16,24 +17,13 @@ jest.mock("../Context/DepartmentsContext.js", () => ({
 }));
 
 describe("RequisitionForm", () => {
-  /* "Toner" carries a unit, a colour and a printer model so the tests can
-     check the item-derived unit and the searchable printer fields. "Chair"
-     deliberately has NO unit, to pin the placeholder shown when stores has
-     not recorded one rather than letting it render "undefined". */
-  const inventory = [
-    { id: "INV-1", name: "Laptop", category: "IT", type: "Electronics", quantity: 5, unit: "Piece" },
-    { id: "INV-2", name: "Chair", category: "Office", type: "Furniture", quantity: 8 },
-    {
-      id: "INV-3",
-      name: "Toner Cartridge",
-      category: "Toner Stock",
-      type: "HP Toner Cartridge",
-      quantity: 12,
-      unit: "Box",
-      colour: "Cyan",
-      printer_model: "HP LaserJet Pro M404"
-    }
-  ];
+  /* Requesters never receive the stock list: the form only knows what the
+     server's lookup tells it, and that never includes a quantity. */
+  const laptop = { id: "INV-1", name: "Laptop", category: "IT", type: "Electronics", unit: "Piece" };
+  const chair = { id: "INV-2", name: "Chair", category: "Office", type: "Furniture" };
+
+  const respondWith = (...items) =>
+    api.lookupItem.mockResolvedValue({ items: items.map((i) => ({ status: "ok", ...i })) });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -62,7 +52,7 @@ describe("RequisitionForm", () => {
           isAuthChecked: true
         }}
       >
-        <RequisitionForm inventory={inventory} setNotification={setNotification} />
+        <RequisitionForm setNotification={setNotification} />
       </AuthContext.Provider>
     );
 
@@ -73,16 +63,11 @@ describe("RequisitionForm", () => {
   const goToItemsStep = () =>
     fireEvent.click(screen.getByRole("button", { name: /Next: Add Items/i }));
 
-  const search = (term) =>
-    fireEvent.change(screen.getByLabelText("Search inventory items"), {
-      target: { value: term }
-    });
-
-  /** Press Add on the search result for a named item. */
-  const addResult = (name) => {
-    const results = screen.getByRole("list", { name: /Search results/i });
-    const row = within(results).getByText(name).closest("li");
-    fireEvent.click(within(row).getByRole("button", { name: /^Add$/ }));
+  /** Type an item name and press "Add item"; resolves once the lookup is done. */
+  const requestItem = async (term) => {
+    fireEvent.change(screen.getByLabelText("Item name or code"), { target: { value: term } });
+    fireEvent.click(screen.getByRole("button", { name: /Add item/i }));
+    await waitFor(() => expect(api.lookupItem).toHaveBeenCalledWith(term));
   };
 
   const setQuantity = (name, quantity) =>
@@ -112,118 +97,190 @@ describe("RequisitionForm", () => {
     expect(api.createRequisition).not.toHaveBeenCalled();
   });
 
-  it("lists the items matching the search term", async () => {
-    // The regression this guards: the search box used to filter the <option>
-    // list inside each row's hidden dropdown, so typing changed nothing on
-    // screen and the search appeared broken.
+  it("never asks for or renders a stock list or stock levels", () => {
     renderForm();
     goToItemsStep();
 
-    search("chair");
-
-    const results = screen.getByRole("list", { name: /Search results/i });
-    expect(within(results).getByText("Chair")).toBeInTheDocument();
-    expect(within(results).queryByText("Laptop")).not.toBeInTheDocument();
-    expect(screen.getByText(/1 item found/i)).toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+    expect(screen.queryByText(/available$/i)).not.toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Available/i })).not.toBeInTheDocument();
+    expect(api.lookupItem).not.toHaveBeenCalled();
   });
 
-  it("reports when nothing matches instead of silently showing an empty list", () => {
+  it("adds an available item to the list, with its unit from the item", async () => {
+    respondWith(laptop);
     renderForm();
     goToItemsStep();
 
-    search("nonexistent-item");
+    await requestItem("Laptop");
 
-    expect(screen.getByText(/No items match your search/i)).toBeInTheDocument();
+    const row = (await screen.findByLabelText("Quantity of Laptop")).closest("tr");
+    expect(within(row).getByText("Piece")).toBeInTheDocument();
   });
 
-  it("finds toner by its colour and printer model", () => {
+  it("shows a placeholder unit when the item has none recorded", async () => {
+    respondWith(chair);
     renderForm();
     goToItemsStep();
 
-    // How someone actually looks for toner: by the printer, not the catalogue
-    // name of the cartridge.
-    search("M404");
-    expect(screen.getByText("Toner Cartridge")).toBeInTheDocument();
+    await requestItem("Chair");
 
-    search("cyan");
-    expect(screen.getByText("Toner Cartridge")).toBeInTheDocument();
+    const row = (await screen.findByLabelText("Quantity of Chair")).closest("tr");
+    expect(within(row).getByText("—")).toBeInTheDocument();
   });
 
-  it("shows the unit recorded against the item, and a placeholder when there is none", () => {
-    renderForm();
-    goToItemsStep();
-
-    search("toner");
-    addResult("Toner Cartridge");
-    search("chair");
-    addResult("Chair");
-
-    const tonerRow = screen.getByLabelText("Quantity of Toner Cartridge").closest("tr");
-    expect(within(tonerRow).getByText("Box")).toBeInTheDocument();
-
-    // Chair has no unit in stock records: show the placeholder rather than
-    // inventing one or rendering "undefined".
-    const chairRow = screen.getByLabelText("Quantity of Chair").closest("tr");
-    expect(within(chairRow).getByText("—")).toBeInTheDocument();
-  });
-
-  it("does not add the same item twice", () => {
+  it("says the item is not available, and adds nothing, when the server says so", async () => {
     const setNotification = jest.fn();
+    respondWith();
     renderForm({ setNotification });
     goToItemsStep();
 
-    search("laptop");
-    addResult("Laptop");
+    await requestItem("Unicorn");
 
-    // Once added, the result's button reports the item is already in the list.
-    const results = screen.getByRole("list", { name: /Search results/i });
-    expect(within(results).getByRole("button", { name: /Added/i })).toBeDisabled();
+    await waitFor(() => expect(setNotification).toHaveBeenCalledWith('"Unicorn" is not available.'));
+    expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
+  });
+
+  /** Type without pressing Add item, so only the type-ahead lookup runs. */
+  const typeOnly = (term) =>
+    fireEvent.change(screen.getByLabelText("Item name or code"), { target: { value: term } });
+
+  it("suggests matching items while typing, without any quantity", async () => {
+    const cyan = { id: "T-1", name: "Toner", colour: "Cyan", unit: "Box" };
+    const black = { id: "T-2", name: "Toner", colour: "Black", unit: "Box" };
+    respondWith(cyan, black);
+    renderForm();
+    goToItemsStep();
+
+    typeOnly("Ton");
+
+    const suggestions = await screen.findByRole("listbox", { name: /Suggested items/i });
+    expect(within(suggestions).getAllByRole("option")).toHaveLength(2);
+    expect(suggestions).not.toHaveTextContent(/\d+ (in stock|available)/i);
+    expect(api.lookupItem).toHaveBeenCalledWith("Ton");
+
+    fireEvent.click(within(within(suggestions).getByText(/Cyan/).closest("li")).getByRole("button", { name: /Add Toner/i }));
+
+    expect(await screen.findByLabelText("Quantity of Toner")).toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("does not look anything up until two characters are typed", async () => {
+    renderForm();
+    goToItemsStep();
+
+    typeOnly("T");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(api.lookupItem).not.toHaveBeenCalled();
+  });
+
+  it("tells stores or admin an item is low in stock but still lets it be requested", async () => {
+    const setNotification = jest.fn();
+    respondWith({ ...laptop, status: "low" });
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    typeOnly("Lap");
+    fireEvent.click(await screen.findByRole("button", { name: /Add Laptop/i }));
+
+    expect(await screen.findByLabelText("Quantity of Laptop")).toBeInTheDocument();
+    expect(setNotification).toHaveBeenCalledWith("Laptop is low in stock.");
+  });
+
+  it("says an out-of-stock item is not available and does not add it", async () => {
+    const setNotification = jest.fn();
+    respondWith({ ...laptop, status: "out" });
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    typeOnly("Lap");
+    fireEvent.click(await screen.findByRole("button", { name: /Add Laptop/i }));
+
+    await waitFor(() => expect(setNotification).toHaveBeenCalledWith("Laptop is not available."));
+    expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
+  });
+
+  it("lets the keyboard pick a suggestion with the arrow keys and Enter", async () => {
+    const cyan = { id: "T-1", name: "Toner", colour: "Cyan" };
+    const black = { id: "T-2", name: "Toner", colour: "Black" };
+    respondWith(cyan, black);
+    renderForm();
+    goToItemsStep();
+
+    typeOnly("Ton");
+    await screen.findByRole("listbox");
+    const input = screen.getByLabelText("Item name or code");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.submit(input.closest("form"));
+
+    await waitFor(() => expect(screen.getByLabelText("Quantity of Toner")).toBeInTheDocument());
+    expect(api.createRequisition).not.toHaveBeenCalled();
+  });
+
+  it("asks the requester to choose when Add item is pressed and several items match", async () => {
+    const setNotification = jest.fn();
+    const cyan = { id: "T-1", name: "Toner", colour: "Cyan" };
+    const black = { id: "T-2", name: "Toner", colour: "Black" };
+    respondWith(cyan, black);
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    await requestItem("Toner");
+
+    await waitFor(() =>
+      expect(setNotification).toHaveBeenCalledWith("Choose the item you need from the suggestions.")
+    );
+    expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
+  });
+
+  it("does not add the same item twice", async () => {
+    const setNotification = jest.fn();
+    respondWith(laptop);
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    await requestItem("Laptop");
+    await screen.findByLabelText("Quantity of Laptop");
+    await requestItem("Laptop");
+
+    await waitFor(() =>
+      expect(setNotification).toHaveBeenCalledWith("Laptop is already in your list below.")
+    );
     expect(screen.getAllByLabelText("Quantity of Laptop")).toHaveLength(1);
   });
 
-  it("blocks submission when a requested quantity exceeds available stock", async () => {
+  it("shows the server's not-available message when submission is refused", async () => {
     const setNotification = jest.fn();
-
+    respondWith(laptop);
+    api.createRequisition.mockRejectedValue(new Error("Laptop is not available"));
     renderForm({ setNotification });
     goToItemsStep();
 
-    search("laptop");
-    addResult("Laptop");
-    setQuantity("Laptop", 10); // only 5 Laptops in stock
-
+    await requestItem("Laptop");
+    await screen.findByLabelText("Quantity of Laptop");
+    setQuantity("Laptop", 10);
     fireEvent.click(screen.getByRole("button", { name: /Submit for Approval/i }));
 
-    await waitFor(() => {
-      expect(setNotification).toHaveBeenCalledWith(
-        "Requested quantity exceeds available stock for Laptop."
-      );
-    });
-
-    expect(api.createRequisition).not.toHaveBeenCalled();
+    await waitFor(() => expect(setNotification).toHaveBeenCalledWith("Laptop is not available"));
   });
 
   it("submits a valid requisition and shows the returned pickup code", async () => {
     const setNotification = jest.fn();
-    api.createRequisition.mockResolvedValue({
-      success: true,
-      unique_code: "PICK1234"
-    });
+    respondWith(laptop);
+    api.createRequisition.mockResolvedValue({ success: true, unique_code: "PICK1234" });
 
     renderForm({ setNotification });
     goToItemsStep();
 
-    search("laptop");
-    addResult("Laptop");
+    await requestItem("Laptop");
+    await screen.findByLabelText("Quantity of Laptop");
     setQuantity("Laptop", 3);
 
     fireEvent.click(screen.getByRole("button", { name: /Submit for Approval/i }));
 
     await waitFor(() => {
-      /* No priority field: the form used to collect one and send it, but the
-         backend never read it and the requisitions table has no column for
-         it. No unit either — it is a property of the item, which the backend
-         already joins from inventory, so sending it would be duplicating a
-         value the requester cannot set. */
       expect(api.createRequisition).toHaveBeenCalledWith({
         items: [{ id: "INV-1", quantity: 3 }],
         department_id: 3,
@@ -233,11 +290,9 @@ describe("RequisitionForm", () => {
     });
 
     expect(setNotification).toHaveBeenCalledWith("Requisition submitted! Pickup code: PICK1234");
-
     await waitFor(() => {
       expect(screen.getByText(/Your pickup code:/i)).toBeInTheDocument();
     });
-
     expect(screen.getByText("PICK1234")).toBeInTheDocument();
     expect(screen.getByRole("status")).toHaveTextContent(/Requisition Submitted Successfully/i);
   });

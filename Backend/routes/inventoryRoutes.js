@@ -7,7 +7,7 @@ import {
   notFound,
   serverError
 } from "../lib/httpResponses.js";
-import { canManageInventory } from "../lib/roles.js";
+import { canManageInventory, canViewInventory } from "../lib/roles.js";
 import { ensureRequiredFields, hasText, isNonNegativeNumber } from "../lib/validation.js";
 
 /** An optional free-text field: absent, empty, or text within the schema cap. */
@@ -20,12 +20,22 @@ const cleanOptional = (value) => {
   return text === "" ? null : text;
 };
 
+// Same cut-off the stock list uses for its "Low" badge.
+const LOW_STOCK_THRESHOLD = 10;
+
 export function createInventoryRouter({ getDb, requireAuth, requireDatabase, logAudit }) {
   const router = express.Router();
 
   // M-6: Accept ?page and ?limit for pagination
   router.get("/items", requireAuth, requireDatabase, async (req, res) => {
     const db = getDb();
+
+    // Department / requester roles must not be able to browse stock. They use
+    // /items/lookup, which answers "can this item be supplied?" and nothing more.
+    if (!canViewInventory(req.user)) {
+      return forbidden(res, "Not authorized to view the inventory list");
+    }
+
     const limit  = Math.min(Math.max(parseInt(req.query.limit)  || 100, 1), 500);
     const offset = Math.max((parseInt(req.query.page) || 1) - 1, 0) * limit;
 
@@ -41,6 +51,48 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     } catch (error) {
       logUnexpectedError(console, "Error fetching inventory", error);
       return serverError(res, "Failed to fetch inventory", error);
+    }
+  });
+
+  // Type-ahead suggestions for requesters. Returns items whose name or code
+  // contains what was typed (prefix matches first), with a coarse status —
+  // "ok", "low" (stores/admin only) or "out" — and never a quantity. At least two characters are
+  // required and at most 8 suggestions come back, so this cannot be used to
+  // dump the catalogue. The low threshold matches the stock list's "Low" band.
+  router.get("/items/lookup", requireAuth, requireDatabase, async (req, res) => {
+    const db = getDb();
+    const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
+
+    if (!hasText(query, 100) || query.length < 2) {
+      return badRequest(res, "Type at least two characters of the item name or code");
+    }
+
+    const escaped = query.toLowerCase().replace(/[\\%_]/g, "\\$&");
+    const contains = `%${escaped}%`;
+    const prefix = `${escaped}%`;
+
+    // Only stores and admin are told an item is running low. Everyone else
+    // gets just "ok" or "out", so a requester can never infer how much is left.
+    const showLow = canViewInventory(req.user);
+
+    try {
+      const [rows] = await db.execute(
+        `SELECT id, name, category, type, unit, printer_model, colour,
+                CASE WHEN quantity <= 0 THEN 'out'
+                     WHEN quantity <= ${LOW_STOCK_THRESHOLD} THEN 'low'
+                     ELSE 'ok' END AS status
+         FROM inventory
+         WHERE LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(id) LIKE ? ESCAPE '\\'
+         ORDER BY CASE WHEN LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(id) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name
+         LIMIT 8`,
+        [contains, contains, prefix, prefix]
+      );
+      res.json({
+        items: showLow ? rows : rows.map((r) => (r.status === "low" ? { ...r, status: "ok" } : r))
+      });
+    } catch (error) {
+      logUnexpectedError(console, "Error looking up item", error);
+      return serverError(res, "Failed to check item availability", error);
     }
   });
 

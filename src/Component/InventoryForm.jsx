@@ -124,13 +124,6 @@ const InventoryForm = ({
     return () => { isMounted = false; };
   }, [isEdit, showPreview, token]);
 
-  // M-3: Clear the auto-dismiss timer when the component unmounts
-  useEffect(() => {
-    if (!message.toLowerCase().includes("success")) return;
-    const id = setTimeout(() => setMessage(""), 3000);
-    return () => clearTimeout(id);
-  }, [message]);
-
   // Items available in the currently-selected category
   const stockOptions = useMemo(() => {
     if (item.category === "Toner Stock")      return tonerStock;
@@ -280,7 +273,7 @@ const InventoryForm = ({
     <div>
       {message && (
         <div id="inventory-form-message">
-          <StateNotice tone={message.toLowerCase().includes("success") || message.startsWith("✓") ? "success" : "error"}>
+          <StateNotice tone={message.toLowerCase().includes("success") || message.startsWith("✓") ? "success" : "error"} onDismiss={() => setMessage("")}>
             {message}
           </StateNotice>
         </div>

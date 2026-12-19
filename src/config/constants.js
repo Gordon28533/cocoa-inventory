@@ -57,6 +57,12 @@ export const USER_ROLES = USER_ROLE_OPTIONS.map((r) => r.value);
 /** Roles that have access to the admin panel. */
 export const ADMIN_ROLES = ["admin"];
 
+/** Roles allowed to see the inventory list and stock levels. Must match
+ *  INVENTORY_VIEW_ROLES in Backend/lib/roles.js, which is what actually
+ *  enforces it — everyone else requests items by name and is only told
+ *  whether the item is available. */
+export const INVENTORY_VIEW_ROLES = ["stores", "admin"];
+
 // ── Pagination ────────────────────────────────────────────────────────────────
 
 export const PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
@@ -137,3 +143,10 @@ export const ITEM_TYPES = {
     "Other",
   ],
 };
+
+// ── User feedback ─────────────────────────────────────────────────────────────
+
+/** How long a toast / banner / success or error alert stays on screen before it
+ *  dismisses itself. Every transient message goes through useAutoDismiss, so
+ *  changing this changes them all. */
+export const MESSAGE_AUTO_DISMISS_MS = 4000;

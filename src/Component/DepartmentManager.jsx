@@ -89,7 +89,7 @@ const DepartmentManager = ({ setNotification }) => {
 
       {localNotice.message && (
         <div id="department-manager-notice">
-          <StateNotice tone={localNotice.tone}>{localNotice.message}</StateNotice>
+          <StateNotice tone={localNotice.tone} onDismiss={() => setLocalNotice({ message: "", tone: "neutral" })}>{localNotice.message}</StateNotice>
         </div>
       )}
 
