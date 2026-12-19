@@ -23,7 +23,7 @@ describe("RequisitionForm", () => {
   const chair = { id: "INV-2", name: "Chair", category: "Office", type: "Furniture" };
 
   const respondWith = (...items) =>
-    api.lookupItem.mockResolvedValue({ available: items.length > 0, items });
+    api.lookupItem.mockResolvedValue({ items: items.map((i) => ({ status: "ok", ...i })) });
 
   beforeEach(() => {
     jest.clearAllMocks();
@@ -101,7 +101,7 @@ describe("RequisitionForm", () => {
     renderForm();
     goToItemsStep();
 
-    expect(screen.queryByRole("list", { name: /Search results/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
     expect(screen.queryByText(/available$/i)).not.toBeInTheDocument();
     expect(screen.queryByRole("columnheader", { name: /Available/i })).not.toBeInTheDocument();
     expect(api.lookupItem).not.toHaveBeenCalled();
@@ -141,20 +141,98 @@ describe("RequisitionForm", () => {
     expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
   });
 
-  it("lets the requester choose when several items match", async () => {
+  /** Type without pressing Add item, so only the type-ahead lookup runs. */
+  const typeOnly = (term) =>
+    fireEvent.change(screen.getByLabelText("Item name or code"), { target: { value: term } });
+
+  it("suggests matching items while typing, without any quantity", async () => {
     const cyan = { id: "T-1", name: "Toner", colour: "Cyan", unit: "Box" };
     const black = { id: "T-2", name: "Toner", colour: "Black", unit: "Box" };
     respondWith(cyan, black);
     renderForm();
     goToItemsStep();
 
-    await requestItem("Toner");
+    typeOnly("Ton");
 
-    const choices = await screen.findByRole("list", { name: /Matching items/i });
-    fireEvent.click(within(within(choices).getByText(/Cyan/).closest("li")).getByRole("button", { name: /^Add$/ }));
+    const suggestions = await screen.findByRole("listbox", { name: /Suggested items/i });
+    expect(within(suggestions).getAllByRole("option")).toHaveLength(2);
+    expect(suggestions).not.toHaveTextContent(/\d+ (in stock|available)/i);
+    expect(api.lookupItem).toHaveBeenCalledWith("Ton");
+
+    fireEvent.click(within(within(suggestions).getByText(/Cyan/).closest("li")).getByRole("button", { name: /Add Toner/i }));
 
     expect(await screen.findByLabelText("Quantity of Toner")).toBeInTheDocument();
-    expect(screen.queryByRole("list", { name: /Matching items/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("listbox")).not.toBeInTheDocument();
+  });
+
+  it("does not look anything up until two characters are typed", async () => {
+    renderForm();
+    goToItemsStep();
+
+    typeOnly("T");
+    await new Promise((resolve) => setTimeout(resolve, 400));
+
+    expect(api.lookupItem).not.toHaveBeenCalled();
+  });
+
+  it("warns that an item is low in stock but still lets it be requested", async () => {
+    const setNotification = jest.fn();
+    respondWith({ ...laptop, status: "low" });
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    typeOnly("Lap");
+    fireEvent.click(await screen.findByRole("button", { name: /Add Laptop/i }));
+
+    expect(await screen.findByLabelText("Quantity of Laptop")).toBeInTheDocument();
+    expect(setNotification).toHaveBeenCalledWith("Laptop is low in stock.");
+  });
+
+  it("says an out-of-stock item is not available and does not add it", async () => {
+    const setNotification = jest.fn();
+    respondWith({ ...laptop, status: "out" });
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    typeOnly("Lap");
+    fireEvent.click(await screen.findByRole("button", { name: /Add Laptop/i }));
+
+    await waitFor(() => expect(setNotification).toHaveBeenCalledWith("Laptop is not available."));
+    expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
+  });
+
+  it("lets the keyboard pick a suggestion with the arrow keys and Enter", async () => {
+    const cyan = { id: "T-1", name: "Toner", colour: "Cyan" };
+    const black = { id: "T-2", name: "Toner", colour: "Black" };
+    respondWith(cyan, black);
+    renderForm();
+    goToItemsStep();
+
+    typeOnly("Ton");
+    await screen.findByRole("listbox");
+    const input = screen.getByLabelText("Item name or code");
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.keyDown(input, { key: "ArrowDown" });
+    fireEvent.submit(input.closest("form"));
+
+    await waitFor(() => expect(screen.getByLabelText("Quantity of Toner")).toBeInTheDocument());
+    expect(api.createRequisition).not.toHaveBeenCalled();
+  });
+
+  it("asks the requester to choose when Add item is pressed and several items match", async () => {
+    const setNotification = jest.fn();
+    const cyan = { id: "T-1", name: "Toner", colour: "Cyan" };
+    const black = { id: "T-2", name: "Toner", colour: "Black" };
+    respondWith(cyan, black);
+    renderForm({ setNotification });
+    goToItemsStep();
+
+    await requestItem("Toner");
+
+    await waitFor(() =>
+      expect(setNotification).toHaveBeenCalledWith("Choose the item you need from the suggestions.")
+    );
+    expect(screen.queryByLabelText(/Quantity of/i)).not.toBeInTheDocument();
   });
 
   it("does not add the same item twice", async () => {

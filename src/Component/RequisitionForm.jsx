@@ -21,6 +21,9 @@ const UNIT_UNKNOWN = "—";
 
 const unitFor = (item) => (item?.unit ? String(item.unit) : UNIT_UNKNOWN);
 
+const MIN_QUERY_LENGTH = 2;
+const SUGGEST_DELAY_MS = 250;
+
 const newRow = (item) => ({
   _key: Date.now() + Math.random(),
   itemId: item.id,
@@ -37,7 +40,9 @@ const RequisitionForm = ({ setNotification }) => {
   const [itemRows, setItemRows] = useState([]);
   const [searchTerm, setSearchTerm] = useState("");
   const [matches, setMatches] = useState([]);
+  const [activeIndex, setActiveIndex] = useState(-1);
   const [isLooking, setIsLooking] = useState(false);
+  const lookupSeq = useRef(0);
   const [isLoading, setIsLoading] = useState(false);
   const [deptError, setDeptError] = useState("");
   const [uniqueCode, setUniqueCode] = useState("");
@@ -87,6 +92,12 @@ const RequisitionForm = ({ setNotification }) => {
     );
   };
 
+  const clearSuggestions = () => {
+    lookupSeq.current += 1; // drop any lookup still in flight
+    setMatches([]);
+    setActiveIndex(-1);
+  };
+
   const addItem = (item) => {
     if (itemRows.some((r) => r.itemId === item.id)) {
       showNotification(`${item.name} is already in your list below.`);
@@ -94,34 +105,91 @@ const RequisitionForm = ({ setNotification }) => {
       setItemRows((rows) => [...rows, newRow(item)]);
     }
     setSearchTerm("");
-    setMatches([]);
+    clearSuggestions();
   };
 
-  const chooseMatch = (item) => addItem(item);
+  /* Picking a suggestion. The server only says ok / low / out, never how many:
+     out of stock -> not added and the requester is told it is not available;
+     low -> added, with a heads-up that stock is running low. */
+  const chooseItem = (item) => {
+    if (item.status === "out") {
+      showNotification(`${item.name} is not available.`);
+      setSearchTerm("");
+      clearSuggestions();
+      return;
+    }
+    addItem(item);
+    if (item.status === "low") showNotification(`${item.name} is low in stock.`);
+  };
 
-  /* Ask the server whether the named item can be supplied. Not available ->
-     a clear message and nothing is added; the stock level is never shown. */
+  /* Type-ahead: after a short pause, ask the server for items whose name or
+     code matches what has been typed so far. */
+  useEffect(() => {
+    const query = searchTerm.trim();
+    if (query.length < MIN_QUERY_LENGTH) {
+      setMatches([]);
+      setActiveIndex(-1);
+      return undefined;
+    }
+    const seq = ++lookupSeq.current;
+    const timer = setTimeout(async () => {
+      try {
+        const result = await api.lookupItem(query);
+        if (seq !== lookupSeq.current) return;
+        setMatches(Array.isArray(result?.items) ? result.items : []);
+        setActiveIndex(-1);
+      } catch {
+        if (seq === lookupSeq.current) setMatches([]);
+      }
+    }, SUGGEST_DELAY_MS);
+    return () => clearTimeout(timer);
+  }, [searchTerm]);
+
+  /* Pressing Enter / "Add item" without picking a suggestion: use the
+     highlighted one, else an exact name/code match, else a single match.
+     Anything else tells the requester what to do — never silently guesses. */
   const handleLookup = async (event) => {
     event.preventDefault();
     const query = searchTerm.trim();
     if (!query) return;
 
+    if (matches[activeIndex]) { chooseItem(matches[activeIndex]); return; }
+
     setIsLooking(true);
     try {
       const result = await api.lookupItem(query);
       const found = Array.isArray(result?.items) ? result.items : [];
-      if (!result?.available || found.length === 0) {
-        setMatches([]);
+      const lower = query.toLowerCase();
+      const exact = found.filter(
+        (i) => i.name?.toLowerCase() === lower || String(i.id).toLowerCase() === lower
+      );
+      const pick = exact.length === 1 ? exact[0] : (found.length === 1 ? found[0] : null);
+      if (found.length === 0) {
+        clearSuggestions();
         showNotification(`"${query}" is not available.`);
-      } else if (found.length === 1) {
-        addItem(found[0]);
+      } else if (pick) {
+        chooseItem(pick);
       } else {
         setMatches(found);
+        showNotification("Choose the item you need from the suggestions.");
       }
     } catch (err) {
       showNotification(err.message || "Could not check that item. Please try again.");
     } finally {
       setIsLooking(false);
+    }
+  };
+
+  const handleSearchKeyDown = (event) => {
+    if (matches.length === 0) return;
+    if (event.key === "ArrowDown") {
+      event.preventDefault();
+      setActiveIndex((i) => (i + 1) % matches.length);
+    } else if (event.key === "ArrowUp") {
+      event.preventDefault();
+      setActiveIndex((i) => (i <= 0 ? matches.length - 1 : i - 1));
+    } else if (event.key === "Escape") {
+      clearSuggestions();
     }
   };
 
@@ -133,7 +201,7 @@ const RequisitionForm = ({ setNotification }) => {
     setIsItItem(false);
     setItemRows([]);
     setSearchTerm("");
-    setMatches([]);
+    clearSuggestions();
     setDeptError("");
     setDepartmentId(userDeptId ? String(userDeptId) : "");
   };
@@ -318,36 +386,48 @@ const RequisitionForm = ({ setNotification }) => {
                 <form className="rq-filters" onSubmit={handleLookup}>
                   <input
                     type="text"
-                    placeholder="Enter the item name or code"
+                    placeholder="Start typing the item name or code"
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
+                    onKeyDown={handleSearchKeyDown}
                     className="rq-search"
                     aria-label="Item name or code"
+                    autoComplete="off"
+                    role="combobox"
+                    aria-expanded={matches.length > 0}
+                    aria-controls="rq-suggestions"
                   />
                   <button type="submit" className="btn btn-primary" disabled={isLooking || !searchTerm.trim()}>
                     {isLooking ? "Checking…" : "Add item"}
                   </button>
                 </form>
 
-                {matches.length > 1 && (
-                  <>
-                    <p className="rq-results-count">Several items match. Choose the one you need:</p>
-                    <ul className="rq-results" aria-label="Matching items">
-                      {matches.map((item) => (
-                        <li key={item.id} className="rq-result">
-                          <div className="rq-result__text">
-                            <span className="rq-result__name">{item.name}</span>
-                            <span className="rq-result__meta">
-                              {[item.colour, item.printer_model, item.category, item.type].filter(Boolean).join(" · ")}
-                            </span>
-                          </div>
-                          <button type="button" className="btn btn-secondary rq-result__add" onClick={() => chooseMatch(item)}>
-                            Add
-                          </button>
-                        </li>
-                      ))}
-                    </ul>
-                  </>
+                {matches.length > 0 && (
+                  <ul className="rq-results" id="rq-suggestions" role="listbox" aria-label="Suggested items">
+                    {matches.map((item, index) => (
+                      <li
+                        key={item.id}
+                        role="option"
+                        aria-selected={index === activeIndex}
+                        className={`rq-result${index === activeIndex ? " rq-result--active" : ""}`}
+                      >
+                        <div className="rq-result__text">
+                          <span className="rq-result__name">{item.name}</span>
+                          <span className="rq-result__meta">
+                            {[item.colour, item.printer_model, item.category, item.type].filter(Boolean).join(" · ")}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          className="btn btn-secondary rq-result__add"
+                          onClick={() => chooseItem(item)}
+                          aria-label={`Add ${item.name}`}
+                        >
+                          Add
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
                 )}
               </section>
 
@@ -356,7 +436,7 @@ const RequisitionForm = ({ setNotification }) => {
 
                 {itemRows.length === 0 ? (
                   <p className="rq-summary__empty">
-                    Nothing added yet. Type the name or code of an item you need and press Add item.
+                    Nothing added yet. Start typing the name or code of an item you need, then pick it from the suggestions.
                   </p>
                 ) : (
                   <div className="rq-table-wrap">

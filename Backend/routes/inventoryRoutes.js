@@ -20,6 +20,9 @@ const cleanOptional = (value) => {
   return text === "" ? null : text;
 };
 
+// Same cut-off the stock list uses for its "Low" badge.
+const LOW_STOCK_THRESHOLD = 10;
+
 export function createInventoryRouter({ getDb, requireAuth, requireDatabase, logAudit }) {
   const router = express.Router();
 
@@ -51,27 +54,36 @@ export function createInventoryRouter({ getDb, requireAuth, requireDatabase, log
     }
   });
 
-  // Availability lookup for requesters. Matches an item by its exact code or
-  // exact name (case-insensitive) and returns only what is needed to request it
-  // — never a quantity. Items with no stock are reported as unavailable and
-  // are not returned, so this cannot be used to browse the catalogue.
+  // Type-ahead suggestions for requesters. Returns items whose name or code
+  // contains what was typed (prefix matches first), with a coarse status —
+  // "ok", "low" or "out" — and never a quantity. At least two characters are
+  // required and at most 8 suggestions come back, so this cannot be used to
+  // dump the catalogue. The low threshold matches the stock list's "Low" band.
   router.get("/items/lookup", requireAuth, requireDatabase, async (req, res) => {
     const db = getDb();
     const query = typeof req.query.q === "string" ? req.query.q.trim() : "";
 
-    if (!hasText(query, 100)) {
-      return badRequest(res, "Enter the name or code of the item you need");
+    if (!hasText(query, 100) || query.length < 2) {
+      return badRequest(res, "Type at least two characters of the item name or code");
     }
+
+    const escaped = query.toLowerCase().replace(/[\\%_]/g, "\\$&");
+    const contains = `%${escaped}%`;
+    const prefix = `${escaped}%`;
 
     try {
       const [rows] = await db.execute(
-        `SELECT id, name, category, type, unit, printer_model, colour
+        `SELECT id, name, category, type, unit, printer_model, colour,
+                CASE WHEN quantity <= 0 THEN 'out'
+                     WHEN quantity <= ${LOW_STOCK_THRESHOLD} THEN 'low'
+                     ELSE 'ok' END AS status
          FROM inventory
-         WHERE (LOWER(id) = LOWER(?) OR LOWER(name) = LOWER(?)) AND quantity > 0
-         ORDER BY name LIMIT 10`,
-        [query, query]
+         WHERE LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(id) LIKE ? ESCAPE '\\'
+         ORDER BY CASE WHEN LOWER(name) LIKE ? ESCAPE '\\' OR LOWER(id) LIKE ? ESCAPE '\\' THEN 0 ELSE 1 END, name
+         LIMIT 8`,
+        [contains, contains, prefix, prefix]
       );
-      res.json({ available: rows.length > 0, items: rows });
+      res.json({ items: rows });
     } catch (error) {
       logUnexpectedError(console, "Error looking up item", error);
       return serverError(res, "Failed to check item availability", error);

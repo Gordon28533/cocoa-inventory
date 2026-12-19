@@ -13,7 +13,7 @@ export const DEPARTMENT_APPROVER_ROLES = new Set(["account", "hod", "deputy_hod"
 export const INVENTORY_MANAGER_ROLES = new Set(["stores", "admin"]);
 /** Roles that may read the stock list: the managers, plus the IT manager, who
  *  already receives stock alerts for IT items. Department roles are excluded. */
-export const INVENTORY_VIEW_ROLES = new Set(["stores", "admin", "it_manager"]);
+export const INVENTORY_VIEW_ROLES = new Set(["stores", "admin"]);
 
 /** H-7: Single source of truth for the Head Office department name.
  *  The approval workflow uses the `is_head_office` boolean on requisitions

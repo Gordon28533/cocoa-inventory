@@ -208,7 +208,7 @@ describe("Dashboard", () => {
     });
   });
 
-  it.each(["user", "hod", "deputy_hod", "account", "account_manager"])(
+  it.each(["user", "hod", "deputy_hod", "account", "account_manager", "it_manager"])(
     "gives the %s role no inventory tab and no stock list",
     (role) => {
       renderDashboard({ role });
@@ -225,8 +225,8 @@ describe("Dashboard", () => {
     expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
   });
 
-  it("keeps the inventory tab for stores, admin and the IT manager", () => {
-    for (const role of ["stores", "admin", "it_manager"]) {
+  it("keeps the inventory tab for stores and admin only", () => {
+    for (const role of ["stores", "admin"]) {
       const { unmount } = renderDashboard({ role });
       expect(screen.getByRole("tab", { name: /Inventory List/i })).toBeInTheDocument();
       unmount();

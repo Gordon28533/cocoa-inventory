@@ -61,7 +61,7 @@ export const ADMIN_ROLES = ["admin"];
  *  INVENTORY_VIEW_ROLES in Backend/lib/roles.js, which is what actually
  *  enforces it — everyone else requests items by name and is only told
  *  whether the item is available. */
-export const INVENTORY_VIEW_ROLES = ["stores", "admin", "it_manager"];
+export const INVENTORY_VIEW_ROLES = ["stores", "admin"];
 
 // ── Pagination ────────────────────────────────────────────────────────────────
 

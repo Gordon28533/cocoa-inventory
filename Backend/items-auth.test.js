@@ -166,7 +166,7 @@ describe("/items auth flow", () => {
   });
 
   // Department / requester roles must never see the stock list or quantities.
-  for (const role of ["user", "hod", "deputy_hod", "account", "account_manager"]) {
+  for (const role of ["user", "hod", "deputy_hod", "account", "account_manager", "it_manager"]) {
     it(`refuses the inventory list to the ${role} role without querying stock`, async () => {
       const token = createTestToken({ id: 11, role });
       const db = createMockDb({
@@ -188,8 +188,8 @@ describe("/items auth flow", () => {
     });
   }
 
-  it("still returns the inventory list to admin and the IT manager", async () => {
-   for (const role of ["admin", "it_manager"]) {
+  it("still returns the inventory list to admin", async () => {
+   for (const role of ["admin"]) {
     const token = createTestToken({ id: 1, role });
     const db = createMockDb({
       async execute(sql) {
@@ -217,7 +217,7 @@ describe("/items auth flow", () => {
       let seenParams = null;
       const db = createMockDb({
         async execute(sql, params) {
-          if (sql.includes("FROM inventory") && sql.includes("quantity > 0")) {
+          if (sql.includes("FROM inventory") && sql.includes("LIKE")) {
             seenParams = params;
             return [rows];
           }
@@ -236,24 +236,35 @@ describe("/items auth flow", () => {
       return { ...result, seenParams };
     };
 
-    it("tells a department user an in-stock item is available, without any quantity", async () => {
-      const row = { id: "INV-1", name: "A4 Paper", category: "Stationery", type: "Paper", unit: "Ream" };
-      const { response, data, seenParams } = await lookup("user", "a4 paper", [row]);
+    it("suggests matching items to a department user with a status but no quantity", async () => {
+      const rows = [
+        { id: "INV-1", name: "A4 Paper", category: "Stationery", type: "Paper", unit: "Ream", status: "ok" },
+        { id: "INV-2", name: "A4 Envelope", category: "Stationery", type: "Paper", unit: "Box", status: "low" },
+        { id: "INV-3", name: "A4 Folder", category: "Stationery", type: "Paper", unit: "Box", status: "out" }
+      ];
+      const { response, data, seenParams } = await lookup("user", "A4", rows);
       assert.equal(response.status, 200);
-      assert.deepEqual(seenParams, ["a4 paper", "a4 paper"]);
-      assert.deepEqual(data, { available: true, items: [row] });
+      assert.deepEqual(seenParams, ["%a4%", "%a4%", "a4%", "a4%"]);
+      assert.deepEqual(data, { items: rows });
       assert.equal(JSON.stringify(data).includes("quantity"), false);
     });
 
-    it("reports an unknown or out-of-stock item as not available", async () => {
-      const { response, data } = await lookup("hod", "Unicorn", []);
-      assert.equal(response.status, 200);
-      assert.deepEqual(data, { available: false, items: [] });
+    it("escapes LIKE wildcards typed by the user", async () => {
+      const { seenParams } = await lookup("hod", "50%_x", []);
+      assert.deepEqual(seenParams, ["%50\\%\\_x%", "%50\\%\\_x%", "50\\%\\_x%", "50\\%\\_x%"]);
     });
 
-    it("rejects an empty query", async () => {
-      const { response } = await lookup("user", "   ", []);
-      assert.equal(response.status, 400);
+    it("returns an empty list when nothing matches", async () => {
+      const { response, data } = await lookup("hod", "Unicorn", []);
+      assert.equal(response.status, 200);
+      assert.deepEqual(data, { items: [] });
+    });
+
+    it("rejects an empty or one-character query", async () => {
+      for (const q of ["   ", "a"]) {
+        const { response } = await lookup("user", q, []);
+        assert.equal(response.status, 400);
+      }
     });
   });
 });
