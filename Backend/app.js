@@ -14,6 +14,7 @@ import { createUserRouter } from "./routes/userRoutes.js";
 import { createInventoryRouter } from "./routes/inventoryRoutes.js";
 import { createDepartmentRouter } from "./routes/departmentRoutes.js";
 import { createRequisitionRouter } from "./routes/requisitionRoutes.js";
+import { createStoreRouter } from "./routes/storeRoutes.js";
 
 export function createBackendApp({
   env = process.env,
@@ -135,6 +136,15 @@ export function createBackendApp({
   );
   app.use(
     createRequisitionRouter({
+      getDb,
+      requireAuth,
+      requireDatabase,
+      logAudit
+    })
+  );
+
+  app.use(
+    createStoreRouter({
       getDb,
       requireAuth,
       requireDatabase,

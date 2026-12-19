@@ -329,6 +329,32 @@ export function createDatabaseManager({ env = process.env, logger = console } = 
         []
       );
 
+      // Storekeeper workspace: the shelf/bay an item sits in (e.g. "A1"), and a
+      // ledger of every receipt, issue and stock-take adjustment. The ledger is
+      // what days-of-cover, the bin card and the reports are computed from.
+      // There is deliberately no price or value column: this system never
+      // handles money. History starts when this table is created; nothing is
+      // back-filled, so cover shows as "no history" until issues are recorded.
+      await runIfColumnMissing(db, "inventory", "bay",
+        "ALTER TABLE inventory ADD COLUMN bay VARCHAR(10) NULL");
+      await db.execute(`
+        CREATE TABLE IF NOT EXISTS stock_movements (
+          id            SERIAL       PRIMARY KEY,
+          item_id       VARCHAR(50)  NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+          kind          VARCHAR(10)  NOT NULL,
+          qty_delta     INTEGER      NOT NULL,
+          balance_after INTEGER,
+          ref           VARCHAR(64),
+          note          TEXT,
+          user_id       INTEGER,
+          created_at    TIMESTAMP    NOT NULL DEFAULT NOW()
+        )
+      `, []);
+      await db.execute(
+        "CREATE INDEX IF NOT EXISTS stock_movements_item_created_idx ON stock_movements (item_id, created_at DESC)",
+        []
+      );
+
       // Final backstop against over-issue. Row locking in
       // deductInventoryForRequisitions already prevents concurrent fulfilments
       // from both deducting the same stock, but a constraint makes a negative

@@ -609,6 +609,10 @@ describe("/requisitions routes", () => {
           return [[{ id: "INV-1", quantity: 12 }]];
         }
 
+        if (sql.includes("INSERT INTO stock_movements")) {
+          return [{ affectedRows: 1 }];
+        }
+
         if (sql.includes("UPDATE inventory SET quantity = quantity - ?")) {
           inventoryUpdates.push({ sql, params });
           // A matched row is returned via RETURNING id.
@@ -721,6 +725,10 @@ describe("/requisitions routes", () => {
           return [[{ id: "INV-3", quantity: 4 }]];   // looks sufficient
         }
 
+        if (sql.includes("INSERT INTO stock_movements")) {
+          return [{ affectedRows: 1 }];
+        }
+
         if (sql.includes("UPDATE inventory SET quantity = quantity - ?")) {
           assert.ok(
             sql.includes("quantity >= ?"),
@@ -769,6 +777,10 @@ describe("/requisitions routes", () => {
         if (sql.startsWith("UPDATE requisitions SET")) {
           return [[]]; // already claimed by the first request
         }
+        if (sql.includes("INSERT INTO stock_movements")) {
+          return [{ affectedRows: 1 }];
+        }
+
         if (sql.includes("UPDATE inventory SET quantity = quantity - ?")) {
           inventoryDeductions += 1;
           return [[{ id: "INV-4" }]];
