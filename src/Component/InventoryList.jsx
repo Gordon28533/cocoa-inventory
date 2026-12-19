@@ -220,6 +220,7 @@ const InventoryList = ({ inventory, setInventory, onEditItem }) => {
         <ModalCard title="Add New Item" onClose={() => setShowAddModal(false)}>
           <InventoryForm
             setInventory={setInventory}
+            existingIds={inventory.map((entry) => entry.id)}
             onCancel={() => setShowAddModal(false)}
           />
         </ModalCard>

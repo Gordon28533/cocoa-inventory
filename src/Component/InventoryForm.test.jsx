@@ -37,6 +37,16 @@ describe("InventoryForm", () => {
     ]);
   });
 
+  it("warns before submitting when the typed item ID is already in stock", () => {
+    renderForm(<InventoryForm existingIds={["GEN-001"]} />);
+
+    fireEvent.change(screen.getByLabelText(/Item ID/i), { target: { value: "gen-001" } });
+    expect(screen.getByRole("alert")).toHaveTextContent(/already in stock/i);
+
+    fireEvent.change(screen.getByLabelText(/Item ID/i), { target: { value: "GEN-999" } });
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
   it("creates a new item in add mode and shows the inventory preview", async () => {
     const setInventory = jest.fn();
     api.createItem.mockResolvedValue({
