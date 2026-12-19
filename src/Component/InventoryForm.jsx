@@ -380,7 +380,7 @@ const InventoryForm = ({
                 the ID is not the only thing on offer. */}
             {idAlreadyExists && (
               <span className="field-help" role="alert">
-                An item with ID "{item.id.trim()}" is already in stock. Edit that
+                An item with ID &quot;{item.id.trim()}&quot; is already in stock. Edit that
                 item to change its quantity, or use a different ID.
               </span>
             )}
