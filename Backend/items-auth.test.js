@@ -188,6 +188,34 @@ describe("/items auth flow", () => {
     });
   }
 
+  it("tells the admin when the Item ID already exists instead of a generic 500", async () => {
+    const token = createTestToken({ id: 1, role: "admin" });
+    const db = createMockDb({
+      async execute(sql) {
+        if (sql.includes("INSERT INTO inventory")) {
+          throw Object.assign(
+            new Error('duplicate key value violates unique constraint "inventory_pkey"'),
+            { code: "23505" }
+          );
+        }
+        throw new Error(`Unexpected SQL: ${sql}`);
+      }
+    });
+
+    await withTestApp(
+      { databaseManager: createMockDatabaseManager({ db }) },
+      async ({ baseUrl }) => {
+        const { response, data } = await fetchJson(baseUrl, "/items", {
+          method: "POST",
+          headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+          body: JSON.stringify({ id: "INV-1", name: "Mouse", category: "Peripherals", type: "IT", quantity: 5 })
+        });
+        assert.equal(response.status, 409);
+        assert.match(data.error, /"INV-1" already exists/);
+      }
+    );
+  });
+
   it("still returns the inventory list to admin", async () => {
    for (const role of ["admin"]) {
     const token = createTestToken({ id: 1, role });
