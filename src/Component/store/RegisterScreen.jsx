@@ -8,7 +8,7 @@ const FILTERS = [["all", "All"], ["out", "Out"], ["low", "Low"], ["slow", "Slow"
 
 const meterColor = (days) => (days < 7 ? "#d23a3a" : days < 30 ? "#d49a1d" : "#2f9e5b");
 
-const RegisterScreen = ({ items, bayFilter = null, onClearBay, onReceive, onBayChanged }) => {
+const RegisterScreen = ({ items, bayFilter = null, onClearBay, onReceive, onBayChanged, onAddItem }) => {
   const [query, setQuery] = useState("");
   const [category, setCategory] = useState("");
   const [filter, setFilter] = useState("all");
@@ -66,6 +66,9 @@ const RegisterScreen = ({ items, bayFilter = null, onClearBay, onReceive, onBayC
         <div>
           <h2>Stock Register</h2>
           <p>Click an item to see its bin card, the full in and out history.</p>
+        </div>
+        <div className="sw-act">
+          <button type="button" className="sw-btn" onClick={onAddItem}>+ Add item</button>
         </div>
       </div>
       <div className="sw-body" style={{ gridTemplateColumns: "1fr 400px" }}>
@@ -175,7 +178,8 @@ RegisterScreen.propTypes = {
   bayFilter: PropTypes.string,
   onClearBay: PropTypes.func.isRequired,
   onReceive: PropTypes.func.isRequired,
-  onBayChanged: PropTypes.func.isRequired
+  onBayChanged: PropTypes.func.isRequired,
+  onAddItem: PropTypes.func.isRequired
 };
 
 export default RegisterScreen;

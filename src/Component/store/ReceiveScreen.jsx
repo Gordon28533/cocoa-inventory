@@ -6,7 +6,7 @@ import { shortDate } from "./storeLogic.js";
 const CONDITIONS = ["All good", "Some damaged", "Short delivery"];
 const EMPTY = { quantity: "", deliveryNote: "", bay: "", condition: CONDITIONS[0], supplier: "", checkedBy: "", remarks: "" };
 
-const ReceiveScreen = ({ items, recentReceipts, receivedBy = "", initialItemId = "", onSaved }) => {
+const ReceiveScreen = ({ items, recentReceipts, receivedBy = "", initialItemId = "", onSaved, onAddItem }) => {
   const [itemId, setItemId] = useState(initialItemId || "");
   const [form, setForm] = useState(EMPTY);
   const [busy, setBusy] = useState(false);
@@ -68,7 +68,10 @@ const ReceiveScreen = ({ items, recentReceipts, receivedBy = "", initialItemId =
           <div className="sw-sc">
             <div className="sw-form">
               <div className="w">
-                <label htmlFor="sw-r-item">Item</label>
+                <div className="sw-labelrow">
+                  <label htmlFor="sw-r-item">Item</label>
+                  <button type="button" className="sw-link" onClick={onAddItem}>Not in the list? + Add new item</button>
+                </div>
                 <select id="sw-r-item" value={itemId} onChange={pick}>
                   <option value="">Choose an item…</option>
                   {items.map((entry) => <option key={entry.id} value={entry.id}>{entry.id} · {entry.name}</option>)}
@@ -171,7 +174,8 @@ ReceiveScreen.propTypes = {
   recentReceipts: PropTypes.array.isRequired,
   receivedBy: PropTypes.string,
   initialItemId: PropTypes.string,
-  onSaved: PropTypes.func.isRequired
+  onSaved: PropTypes.func.isRequired,
+  onAddItem: PropTypes.func.isRequired
 };
 
 export default ReceiveScreen;

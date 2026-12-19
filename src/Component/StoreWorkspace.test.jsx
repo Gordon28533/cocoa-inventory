@@ -13,7 +13,8 @@ jest.mock("../utils/api.js", () => ({
     receiveGoods: jest.fn(),
     submitStockTake: jest.fn(),
     fulfillBatch: jest.fn(),
-    setItemBay: jest.fn()
+    setItemBay: jest.fn(),
+    createItem: jest.fn()
   }
 }));
 
@@ -156,5 +157,46 @@ describe("StoreWorkspace", () => {
     renderWorkspace();
     fireEvent.click(await screen.findByRole("button", { name: /Stock Register/ }));
     expect(screen.getAllByText("no history yet").length).toBeGreaterThan(0);
+  });
+
+  it("opens the real Add Item form from the register, with its auto-fill and duplicate warning", async () => {
+    api.createItem.mockResolvedValue({ id: "COM-002", name: "HP TONER 55A" });
+    renderWorkspace();
+    fireEvent.click(await screen.findByRole("button", { name: /Stock Register/ }));
+    fireEvent.click(screen.getByRole("button", { name: "+ Add item" }));
+
+    const dialog = await screen.findByRole("dialog", { name: "Add New Item" });
+    const form = within(dialog);
+    // An ID already on the register is flagged before saving, as in the old form.
+    fireEvent.change(form.getByLabelText(/Item ID/), { target: { value: "A" } });
+    expect(await form.findByRole("alert")).toBeInTheDocument();
+
+    // Picking a catalogue item fills the related fields in.
+    fireEvent.change(form.getByLabelText(/Item ID/), { target: { value: "COM-002" } });
+    await waitFor(() => expect(form.getByLabelText(/Item Name/).value).not.toBe(""));
+    expect(form.getByLabelText(/Category/).value).toBe("Toner Stock");
+
+    fireEvent.click(form.getByRole("button", { name: "Add Item" }));
+    await waitFor(() => expect(api.createItem).toHaveBeenCalledWith(expect.objectContaining({ id: "COM-002" })));
+    await waitFor(() => expect(api.getStoreSummary).toHaveBeenCalledTimes(2));
+  });
+
+  it("offers the same form from Receive Goods and selects the new item afterwards", async () => {
+    api.createItem.mockResolvedValue({ id: "COM-002", name: "HP TONER 55A", unit: "Piece" });
+    renderWorkspace();
+    fireEvent.click(await screen.findByRole("button", { name: /Receive Goods/ }));
+    fireEvent.click(screen.getByRole("button", { name: /Not in the list/ }));
+    const form = within(await screen.findByRole("dialog", { name: "Add New Item" }));
+
+    api.getStoreSummary.mockResolvedValue({
+      ...summary,
+      items: [...summary.items, { id: "COM-002", name: "HP TONER 55A", category: "Toner Stock", unit: "Piece", quantity: 0, reorder_level: 10, bay: null, issued_30d: 0, last_issued_days: null, cover_days: null, status: "out" }]
+    });
+    fireEvent.change(form.getByLabelText(/Item ID/), { target: { value: "COM-002" } });
+    await waitFor(() => expect(form.getByLabelText(/Item Name/).value).not.toBe(""));
+    fireEvent.click(form.getByRole("button", { name: "Add Item" }));
+
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Add New Item" })).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Item", { selector: "select" }).value).toBe("COM-002");
   });
 });

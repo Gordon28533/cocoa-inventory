@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import PropTypes from "prop-types";
+import { createPortal } from "react-dom";
 import { useAuth } from "../Context/AuthContext.js";
 import { api } from "../utils/api.js";
 import { APPROVED_BATCH_STATUSES } from "../utils/requisitionStatus.js";
 import StateNotice from "./ui/StateNotice.jsx";
+import ModalCard from "./ui/ModalCard.jsx";
+import InventoryForm from "./InventoryForm.jsx";
 import FloorScreen from "./store/FloorScreen.jsx";
 import IssueScreen from "./store/IssueScreen.jsx";
 import ReceiveScreen from "./store/ReceiveScreen.jsx";
@@ -46,6 +49,8 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
   const [bayFilter, setBayFilter] = useState(null);
   const [receiveItemId, setReceiveItemId] = useState("");
   const [moreOpen, setMoreOpen] = useState(false);
+  // Where the Add Item form was opened from: "register" or "receive".
+  const [addFrom, setAddFrom] = useState(null);
   const rootRef = useRef(null);
   const [height, setHeight] = useState(null);
 
@@ -104,6 +109,23 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
     setScreen("receive");
   };
 
+  // The existing Add Item form, unchanged. It reports a saved item by calling
+  // this with an updater, so we read the new item out of it, refresh the store
+  // and, when opened from Receive Goods, hand the new item back to that form.
+  const itemAdded = useCallback(
+    (updater) => {
+      const list = typeof updater === "function" ? updater([]) : updater;
+      const added = Array.isArray(list) ? list[list.length - 1] : null;
+      changed(added?.name ? `${added.name} added to the store.` : "Item added to the store.").then(() => {
+        if (addFrom === "receive" && added?.id) {
+          setReceiveItemId(added.id);
+          setAddFrom(null);
+        }
+      });
+    },
+    [addFrom, changed]
+  );
+
   let content;
   if (error && !summary) {
     content = <StateNotice tone="error">{error}</StateNotice>;
@@ -122,6 +144,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
         receivedBy={user || ""}
         initialItemId={receiveItemId}
         onSaved={changed}
+        onAddItem={() => setAddFrom("receive")}
       />
     );
   } else if (screen === "register") {
@@ -132,6 +155,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
         onClearBay={() => setBayFilter(null)}
         onReceive={receiveMore}
         onBayChanged={changed}
+        onAddItem={() => setAddFrom("register")}
       />
     );
   } else if (screen === "count") {
@@ -177,6 +201,18 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
         <div className="sw-user"><b>{user || "Store officer"}</b></div>
       </header>
       <main className="sw-main">{content}</main>
+      {addFrom &&
+        summary &&
+        createPortal(
+          <ModalCard title="Add New Item" minWidth={560} maxWidth={640} onClose={() => setAddFrom(null)}>
+            <InventoryForm
+              setInventory={itemAdded}
+              existingIds={summary.items.map((entry) => entry.id)}
+              onCancel={() => setAddFrom(null)}
+            />
+          </ModalCard>,
+          document.body
+        )}
     </div>
   );
 };
