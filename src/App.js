@@ -182,7 +182,11 @@ const AppContent = () => {
             </StateNotice>
           )}
 
-          {!isLoading && token && !inventoryError && role === "stores" && <StockAlert inventory={inventory} />}
+          {/* The Store Desk shows low and out-of-stock items itself, on one screen with
+              no page scroll, so the banner list is left out there. */}
+          {!isLoading && token && !inventoryError && role === "stores" && !currentPath?.includes("tab=store") && (
+            <StockAlert inventory={inventory} />
+          )}
 
           <main id="main-content" tabIndex={-1}>
             <Routes>

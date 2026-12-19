@@ -69,6 +69,22 @@ jest.mock("../Component/InventoryForm.jsx", () => {
   return InventoryFormMock;
 });
 
+jest.mock("../Component/StoreWorkspace.jsx", () => {
+  // The real workspace lists the other dashboard tabs in its "More" menu.
+  const StoreWorkspaceMock = ({ moreTabs = [], onOpenTab }) => (
+    <div>
+      <div>Store Workspace Stub</div>
+      {moreTabs.map((tab) => (
+        <button type="button" role="tab" key={tab.key} onClick={() => onOpenTab(tab.key)}>
+          {tab.label}
+        </button>
+      ))}
+    </div>
+  );
+  StoreWorkspaceMock.displayName = "StoreWorkspaceMock";
+  return StoreWorkspaceMock;
+});
+
 jest.mock("../Component/RequisitionForm.jsx", () => {
   const RequisitionFormMock = () => <div>Create Requisition Stub</div>;
   RequisitionFormMock.displayName = "RequisitionFormMock";
@@ -144,6 +160,11 @@ describe("Dashboard", () => {
   it("renders dashboard and admin tabs", () => {
     renderDashboard();
 
+    // Stores and admin land on the Store Desk; the stock list is one tab away.
+    expect(screen.getByRole("heading", { level: 1, name: /Store Desk/i })).toBeInTheDocument();
+    expect(screen.getByText(/Store Workspace Stub/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
+
     /* The page heading follows the selected tab rather than being the fixed
        string "Inventory Dashboard", so this asserts on the <h1> specifically:
        "Inventory List" is also the tab button's label, and a plain getByText
@@ -184,6 +205,7 @@ describe("Dashboard", () => {
     const { setInventory } = renderDashboard({ role: "stores", user: "Stores User" });
     api.updateItem.mockResolvedValue({ success: true });
 
+    fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
     fireEvent.click(screen.getByRole("button", { name: /Trigger Edit/i }));
 
     expect(screen.getByText(/Edit Inventory Item/i)).toBeInTheDocument();
@@ -225,6 +247,22 @@ describe("Dashboard", () => {
     expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
   });
 
+  it("opens stores and admin on the Store Desk, and never shows it to anyone else", () => {
+    for (const role of ["stores", "admin"]) {
+      const { unmount } = renderDashboard({ role });
+      expect(screen.getByText(/Store Workspace Stub/i)).toBeInTheDocument();
+      expect(screen.getByRole("heading", { level: 1, name: /Store Desk/i })).toBeInTheDocument();
+      unmount();
+    }
+
+    for (const role of ["user", "hod", "deputy_hod", "account", "account_manager", "it_manager"]) {
+      const { unmount } = renderDashboard({ role });
+      expect(screen.queryByRole("tab", { name: /Store Desk/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/Store Workspace Stub/i)).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("keeps the inventory tab for stores and admin only", () => {
     for (const role of ["stores", "admin"]) {
       const { unmount } = renderDashboard({ role });
@@ -239,6 +277,7 @@ describe("Dashboard", () => {
       api.updateItem.mockResolvedValue({ success: true });
       renderDashboard({ role: "stores" });
 
+      fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
       fireEvent.click(screen.getByRole("button", { name: /Trigger Edit/i }));
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: /Submit Inventory Edit/i }));

@@ -423,7 +423,7 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
       // C-1: withTransaction now passes the acquired connection to the operation
       await withTransaction(db, async (conn) => {
         await claimRequisitionsForFulfillment(conn, requisitions, user.id);
-        await deductInventoryForRequisitions(conn, requisitions);
+        await deductInventoryForRequisitions(conn, requisitions, user.id);
         await logAudit(user.id, "fulfill", batch_id || requisitionId);
       });
 
@@ -478,7 +478,7 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
       // C-1: withTransaction now passes the acquired connection to the operation
       await withTransaction(db, async (conn) => {
         await claimRequisitionsForFulfillment(conn, requisitions, user.id);
-        await deductInventoryForRequisitions(conn, requisitions);
+        await deductInventoryForRequisitions(conn, requisitions, user.id);
         await logAudit(user.id, "fulfill", batch_id);
       });
 

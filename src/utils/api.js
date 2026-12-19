@@ -119,6 +119,14 @@ export const api = {
   fulfillBatch:        (batchId, data) => apiRequest(`/requisitions/batch/${batchId}/fulfill`, { method: "PUT", body: JSON.stringify(data) }),
   getRequisitionByCode: (code)       => apiRequest(`/requisitions/code/${code}`),
 
+  // Storekeeper workspace (stores and admin only)
+  getStoreSummary:  ()         => apiRequest("/store/summary"),
+  getStoreReports:  ()         => apiRequest("/store/reports"),
+  getItemLedger:    (id)       => apiRequest(`/store/items/${encodeURIComponent(id)}/ledger`),
+  receiveGoods:     (data)     => apiRequest("/store/receive", { method: "POST", body: JSON.stringify(data) }),
+  setItemBay:       (id, bay)  => apiRequest(`/store/items/${encodeURIComponent(id)}/bay`, { method: "PUT", body: JSON.stringify({ bay }) }),
+  submitStockTake:  (data)     => apiRequest("/store/stock-take", { method: "POST", body: JSON.stringify(data) }),
+
   // Departments
   getDepartments:    ()          => apiRequest("/departments"),
   createDepartment:  (data)      => apiRequest("/departments", { method: "POST", body: JSON.stringify(data) }),

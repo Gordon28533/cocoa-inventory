@@ -91,7 +91,7 @@ export async function claimRequisitionsForFulfillment(db, requisitions, fulfille
   }
 }
 
-export async function deductInventoryForRequisitions(db, requisitions) {
+export async function deductInventoryForRequisitions(db, requisitions, userId = null) {
   const groupedQuantities = requisitions.reduce((totals, requisition) => {
     const itemId = requisition.item_id;
     const quantity = Number(requisition.quantity) || 0;
@@ -133,6 +133,25 @@ export async function deductInventoryForRequisitions(db, requisitions) {
     if (!updatedRows || updatedRows.length === 0) {
       throw createInventoryError("INSUFFICIENT_STOCK", `Insufficient stock for item ${itemId}`);
     }
+
+    // Ledger entry for the storekeeper's bin card and usage statistics. It runs
+    // inside the fulfilment transaction, so it is written if and only if the
+    // stock was actually deducted. balance_after is read back in the same
+    // transaction (the row is still locked), so it is exact.
+    const forItem = requisitions.filter((requisition) => requisition.item_id === itemId);
+    const departments = [...new Set(forItem.map((requisition) => requisition.department).filter(Boolean))];
+    await db.execute(
+      `INSERT INTO stock_movements (item_id, kind, qty_delta, balance_after, ref, note, user_id)
+       VALUES (?, 'issue', ?, (SELECT quantity FROM inventory WHERE id = ?), ?, ?, ?)`,
+      [
+        itemId,
+        -quantityToDeduct,
+        itemId,
+        String(forItem[0].batch_id || forItem[0].id).slice(0, 64),
+        departments.join(", ").slice(0, 200) || null,
+        userId
+      ]
+    );
   }
 }
 

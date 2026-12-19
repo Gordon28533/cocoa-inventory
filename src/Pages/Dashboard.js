@@ -5,6 +5,7 @@ import RequisitionForm from "../Component/RequisitionForm.jsx";
 import RequisitionApproval from "../Component/RequisitionApproval.jsx";
 import RequisitionFulfill from "../Component/RequisitionFulfill.jsx";
 import InventoryList from "../Component/InventoryList.jsx";
+import StoreWorkspace from "../Component/StoreWorkspace.jsx";
 import AuditLogViewer from "../Component/AuditLogViewer.jsx";
 import MyRequisitions from "../Component/MyRequisitions.jsx";
 import DepartmentManager from "../Component/DepartmentManager.jsx";
@@ -19,7 +20,7 @@ import "../styles.css";
 
 const APPROVER_ROLES = ["account", "hod", "deputy_hod", "it_manager", "account_manager"];
 const NON_REQUESTER_ROLES = [...APPROVER_ROLES, "stores"];
-const DASHBOARD_TABS = ["inventory", "notifications", "requisition", "myreq", "approval", "fulfill", "audit", "departments"];
+const DASHBOARD_TABS = ["store", "inventory", "notifications", "requisition", "myreq", "approval", "fulfill", "audit", "departments"];
 
 const inferNotificationTone = (message) => {
   const normalizedMessage = String(message || "").toLowerCase();
@@ -52,13 +53,14 @@ const Dashboard = ({
   isLoading = false
 }) => {
   const { token, role: userRole, currentPath, setCurrentPath } = useAuth();
+  const canViewInventoryRole = INVENTORY_VIEW_ROLES.includes(userRole);
   const [activeTab, setActiveTab] = useState(() => {
     if (currentPath && currentPath.includes("tab=")) {
       const params = new URLSearchParams(currentPath.split("?")[1]);
       const tab = params.get("tab");
       if (tab && DASHBOARD_TABS.includes(tab)) return tab;
     }
-    return "inventory";
+    return canViewInventoryRole ? "store" : "inventory";
   });
   const [editItem, setEditItem] = useState(null);
   const [editModalOpen, setEditModalOpen] = useState(false);
@@ -72,6 +74,7 @@ const Dashboard = ({
     // Department / requester roles do not get the stock list at all.
     const tabs = [];
     if (canViewInventory) {
+      tabs.push({ key: "store", label: "Store Desk" });
       tabs.push({ key: "inventory", label: "Inventory List" });
     }
     tabs.push({ key: "notifications", label: "Notifications" });
@@ -187,6 +190,16 @@ const Dashboard = ({
     });
   }, []);
 
+  // The store workspace changes stock (receipts, issues, stock takes); keep the
+  // app-wide inventory list in step with what the server now holds.
+  const refreshInventory = useCallback(async () => {
+    try {
+      setInventory(await api.getItems());
+    } catch {
+      // The workspace reloads its own figures; the list refreshes on next visit.
+    }
+  }, [setInventory]);
+
   const handleEditSubmit = async (updatedItem) => {
     try {
       await api.updateItem(updatedItem.id, updatedItem);
@@ -210,6 +223,38 @@ const Dashboard = ({
           <h2>Loading Dashboard...</h2>
         </div>
       </div>
+    );
+  }
+
+  // The Store Desk is a full-width working view: it has its own top bar and
+  // sits directly under the app header, so it skips the padded dashboard card
+  // and the tab strip (the other tabs are one click away in its "More" menu).
+  if (activeTab === "store" && canViewInventory) {
+    return (
+      <>
+        <h1 className="sr-only">{activeTabLabel}</h1>
+        {notification.message && (
+          <div className={`notification-banner__content notification-banner__content--${notification.tone} sw-toast`} role="status">
+            <span>{notification.message}</span>
+            <button
+              type="button"
+              className="notification-banner__close"
+              aria-label="Dismiss message"
+              onClick={() => setNotification({ message: "", tone: "success" })}
+            >
+              ×
+            </button>
+          </div>
+        )}
+        <section id={getPanelId("store")} aria-label="Store Desk">
+          <StoreWorkspace
+            onStockChanged={refreshInventory}
+            setNotification={showNotification}
+            moreTabs={tabButtons.filter((tab) => tab.key !== "store")}
+            onOpenTab={handleTabChange}
+          />
+        </section>
+      </>
     );
   }
 
