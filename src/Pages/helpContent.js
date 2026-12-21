@@ -191,6 +191,12 @@ export const GUIDE_TABS = [
 
 export const GUIDE_TITLE = "CMC Inventory — User Guide";
 
+/** The tabs a signed-in user may see: Basics, plus the guide for their own role
+ *  and no other. An unknown role (or a guest) gets Basics only. */
+export function guideTabsForRole(role) {
+  return GUIDE_TABS.filter((tab) => tab.key === "basics" || tab.roles.includes(role));
+}
+
 /** The tab to open first: the one that matches the signed-in role. */
 export function defaultGuideTab(role) {
   return GUIDE_TABS.find((tab) => tab.roles.includes(role))?.key || "basics";
