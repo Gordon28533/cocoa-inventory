@@ -63,7 +63,24 @@ const groupReadyBatches = (requisitions) => {
  * under the dashboard header and never scrolls the page, only the cards inside
  * it. Stock figures are quantities only; this system never deals with money.
  */
-const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpenTab }) => {
+const DOCKS = [
+  { key: "left", label: "Left" },
+  { key: "right", label: "Right" },
+  { key: "top", label: "Top" },
+  { key: "bottom", label: "Bottom" }
+];
+const DOCK_STORAGE_KEY = "storeDeskDock";
+
+const readDock = () => {
+  try {
+    const saved = window.localStorage.getItem(DOCK_STORAGE_KEY);
+    return DOCKS.some((entry) => entry.key === saved) ? saved : "left";
+  } catch {
+    return "left";
+  }
+};
+
+const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpenTab, accountLinks = [], onNavigate, onLogout }) => {
   const { user, role } = useAuth();
   const [screen, setScreen] = useState("floor");
   const [summary, setSummary] = useState(null);
@@ -71,6 +88,11 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
   const [error, setError] = useState("");
   const [bayFilter, setBayFilter] = useState(null);
   const [receiveItemId, setReceiveItemId] = useState("");
+  const [dock, setDock] = useState(readDock);
+  const [dockOpen, setDockOpen] = useState(false);
+  const [popStyle, setPopStyle] = useState({});
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.innerWidth < 1000);
+  const hasAccount = Boolean(onLogout);
   const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.innerWidth < 1180);
   // Where the Add Item form was opened from: "register" or "receive".
   const [addFrom, setAddFrom] = useState(null);
@@ -80,15 +102,63 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
   // Fill exactly the space between the app header and the bottom of the
   // window, so the page itself never scrolls; only cards inside scroll.
   useLayoutEffect(() => {
+    // The pane carries the account links, so the app header steps aside.
+    if (hasAccount) document.body.setAttribute("data-store-desk", "on");
     const fit = () => {
+      setNarrow(window.innerWidth < 1000);
       if (!rootRef.current) return;
       const top = rootRef.current.getBoundingClientRect().top + window.scrollY;
       setHeight(Math.max(window.innerHeight - top - 22, 520));
     };
     fit();
     window.addEventListener("resize", fit);
-    return () => window.removeEventListener("resize", fit);
-  }, []);
+    return () => {
+      window.removeEventListener("resize", fit);
+      document.body.removeAttribute("data-store-desk");
+    };
+  }, [hasAccount]);
+
+  const chooseDock = (key) => {
+    setDock(key);
+    setDockOpen(false);
+    try {
+      window.localStorage.setItem(DOCK_STORAGE_KEY, key);
+    } catch {
+      /* the choice just will not be remembered */
+    }
+  };
+
+  useEffect(() => {
+    if (!dockOpen) return undefined;
+    const onKey = (event) => {
+      if (event.key === "Escape") setDockOpen(false);
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [dockOpen]);
+
+  // Place the picker beside the button that opened it, on the side facing the content.
+  const toggleDockPicker = (event) => {
+    if (dockOpen) {
+      setDockOpen(false);
+      return;
+    }
+    const r = event.currentTarget.getBoundingClientRect();
+    const pane = event.currentTarget.closest(".sw-side")?.getBoundingClientRect() || r;
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    const where = window.innerWidth < 1000 ? "top" : dock;
+    const style =
+      where === "right" ? { right: w - pane.left + 8, bottom: Math.max(h - r.bottom, 8) }
+      : where === "top" ? { top: pane.bottom + 8, right: Math.max(w - r.right, 8) }
+      : where === "bottom" ? { bottom: h - pane.top + 8, right: Math.max(w - r.right, 8) }
+      : { left: pane.right + 8, bottom: Math.max(h - r.bottom, 8) };
+    setPopStyle(style);
+    setDockOpen(true);
+  };
+
+  const activeDock = narrow ? "top" : dock;
+  const horizontal = activeDock === "top" || activeDock === "bottom";
 
   const load = useCallback(async () => {
     try {
@@ -200,8 +270,8 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
   }
 
   return (
-    <div className="sw" ref={rootRef} style={height ? { height } : undefined}>
-      <aside className={`sw-side${collapsed ? " rail" : ""}`} aria-label="Store Desk side pane">
+    <div className={`sw dock-${activeDock}`} ref={rootRef} style={height ? { height } : undefined}>
+      <aside className={`sw-side${collapsed && !horizontal ? " rail" : ""}`} aria-label="Store Desk side pane">
         <div className="sw-logo">
           <i><Icon name="box" size={17} /></i>
           <b>Store Desk<small>Storekeeper workspace</small></b>
@@ -227,7 +297,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
           {moreTabs.length > 0 && onOpenTab && (
             <>
               <h6>Elsewhere in the app</h6>
-              <nav aria-label="Other pages">
+              <nav aria-label="Other pages" className="ic">
                 {moreTabs.map((tab) => (
                   <button type="button" key={tab.key} title={tab.label} className="sw-nv" onClick={() => onOpenTab(tab.key)}>
                     <span className="ico"><Icon name={TAB_ICONS[tab.key] || "box"} /></span>
@@ -239,7 +309,59 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
             </>
           )}
         </div>
-        {summary && (
+        {hasAccount && (
+          <div className="sw-acct">
+            <h6>Account</h6>
+            <button type="button" title="Workspace" className="sw-nv" onClick={() => go("floor")}>
+              <span className="ico"><Icon name="workspace" /></span><span className="lb">Workspace</span>
+            </button>
+            {accountLinks.map((link) => (
+              <button type="button" key={link.key} title={link.label} className="sw-nv" onClick={() => onNavigate && onNavigate(link.path)}>
+                <span className="ico"><Icon name={link.icon || "box"} /></span><span className="lb">{link.label}</span>
+              </button>
+            ))}
+            <button type="button" title="Log out" className="sw-nv out" onClick={onLogout}>
+              <span className="ico"><Icon name="logout" /></span><span className="lb">Log out</span>
+            </button>
+            <div className="sw-dockwrap">
+              <button
+                type="button"
+                title="Move pane"
+                className="sw-nv"
+                aria-haspopup="true"
+                aria-expanded={dockOpen}
+                onClick={toggleDockPicker}
+              >
+                <span className="ico"><Icon name="dock" /></span><span className="lb">Move pane</span>
+              </button>
+              {dockOpen && (
+                <div className="sw-dockpop" style={popStyle} role="group" aria-label="Dock the pane to">
+                  <h5>Dock the pane to</h5>
+                  <div className="sw-dockgrid">
+                    {DOCKS.map((entry) => (
+                      <button
+                        type="button"
+                        key={entry.key}
+                        className={dock === entry.key ? "on" : ""}
+                        aria-pressed={dock === entry.key}
+                        onClick={() => chooseDock(entry.key)}
+                      >
+                        <i className={`d-${entry.key}`} aria-hidden="true" />
+                        {entry.label}
+                      </button>
+                    ))}
+                  </div>
+                  <p>It stays put and remembers your choice on this computer.</p>
+                </div>
+              )}
+            </div>
+            <div className="sw-me" title={user || "Store officer"}>
+              <span className="av" aria-hidden="true">{initialsOf(user)}</span>
+              <div className="nm"><b>{user || "Store officer"}</b><span>{ROLE_LABELS[role] || "Store Desk"}</span></div>
+            </div>
+          </div>
+        )}
+        {summary && !horizontal && (
           <div className="sw-health" aria-label="Stock health">
             <div className="t">Stock health</div>
             <div className="r"><em style={{ "--c": "#ef4444" }}>Out of stock</em><b>{health.out}</b></div>
@@ -250,7 +372,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
       </aside>
       <div className="sw-col">
         <header className="sw-top">
-          <button
+          {!horizontal && <button
             type="button"
             className="sw-ib"
             aria-label={collapsed ? "Expand side pane" : "Collapse side pane"}
@@ -258,7 +380,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
             onClick={() => setCollapsed((value) => !value)}
           >
             <Icon name="menu" />
-          </button>
+          </button>}
           <span className="sw-crumb">{SCREENS.find((entry) => entry.key === screen)?.label}</span>
           <div className="sw-topr">
             <span className="sw-date"><Icon name="calendar" size={15} />{todayText}</span>
@@ -267,10 +389,6 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
                 <Icon name="bell" />
               </button>
             )}
-            <div className="sw-me">
-              <span className="av" aria-hidden="true">{initialsOf(user)}</span>
-              <div><b>{user || "Store officer"}</b><span>{ROLE_LABELS[role] || "Store Desk"}</span></div>
-            </div>
           </div>
         </header>
         <main className="sw-main">{content}</main>
@@ -295,7 +413,10 @@ StoreWorkspace.propTypes = {
   onStockChanged: PropTypes.func,
   setNotification: PropTypes.func,
   moreTabs: PropTypes.arrayOf(PropTypes.shape({ key: PropTypes.string, label: PropTypes.string })),
-  onOpenTab: PropTypes.func
+  onOpenTab: PropTypes.func,
+  accountLinks: PropTypes.arrayOf(PropTypes.shape({ key: PropTypes.string, label: PropTypes.string, path: PropTypes.string, icon: PropTypes.string })),
+  onNavigate: PropTypes.func,
+  onLogout: PropTypes.func
 };
 
 export default StoreWorkspace;

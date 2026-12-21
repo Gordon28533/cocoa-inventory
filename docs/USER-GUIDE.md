@@ -118,7 +118,7 @@ Account Manager and IT Manager. You approve, and you can also raise requisitions
 
 ## Stores
 
-You run the Store Desk. Stores and Admin are the only roles that see stock.
+You run the Store Desk. Stores and Admin are the only roles that see stock. Help, Change password and Log out are in the side pane too, and Move pane docks it left, right, top or bottom.
 
 ### Issue approved items
 

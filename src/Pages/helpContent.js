@@ -135,7 +135,7 @@ export const GUIDE_TABS = [
     key: "stores",
     label: "Stores",
     roles: ["stores"],
-    intro: "You run the Store Desk. Stores and Admin are the only roles that see stock.",
+    intro: "You run the Store Desk. Stores and Admin are the only roles that see stock. Help, Change password and Log out are in the side pane too, and Move pane docks it left, right, top or bottom.",
     tasks: [
       {
         title: "Issue approved items",
