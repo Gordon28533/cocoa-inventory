@@ -96,6 +96,42 @@ describe("StoreWorkspace", () => {
     expect(screen.getByRole("button", { name: "Expand side pane" })).toBeInTheDocument();
   });
 
+  it("carries the account links and logs out from the pane", async () => {
+    const onLogout = jest.fn();
+    const onNavigate = jest.fn();
+    renderWorkspace({ onLogout, onNavigate, accountLinks: [{ key: "help", label: "Help", path: "/help", icon: "help" }, { key: "password", label: "Change password", path: "/change-password", icon: "lock" }] });
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    fireEvent.click(screen.getByRole("button", { name: "Help" }));
+    expect(onNavigate).toHaveBeenCalledWith("/help");
+    fireEvent.click(screen.getByRole("button", { name: "Change password" }));
+    expect(onNavigate).toHaveBeenCalledWith("/change-password");
+    fireEvent.click(screen.getByRole("button", { name: "Log out" }));
+    expect(onLogout).toHaveBeenCalled();
+    expect(document.body.getAttribute("data-store-desk")).toBe("on");
+  });
+
+  it("docks on the left by default, moves to another side and remembers it", async () => {
+    window.localStorage.removeItem("storeDeskDock");
+    const { container } = renderWorkspace({ onLogout: jest.fn(), onNavigate: jest.fn() });
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    expect(container.querySelector(".sw")).toHaveClass("dock-left");
+    fireEvent.click(screen.getByRole("button", { name: "Move pane" }));
+    fireEvent.click(screen.getByRole("button", { name: "Right" }));
+    expect(container.querySelector(".sw")).toHaveClass("dock-right");
+    expect(window.localStorage.getItem("storeDeskDock")).toBe("right");
+    fireEvent.click(screen.getByRole("button", { name: "Move pane" }));
+    fireEvent.click(screen.getByRole("button", { name: "Bottom" }));
+    expect(container.querySelector(".sw")).toHaveClass("dock-bottom");
+  });
+
+  it("opens in the saved dock position", async () => {
+    window.localStorage.setItem("storeDeskDock", "top");
+    const { container } = renderWorkspace({ onLogout: jest.fn() });
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    expect(container.querySelector(".sw")).toHaveClass("dock-top");
+    window.localStorage.removeItem("storeDeskDock");
+  });
+
   it("never shows a price or a money amount", async () => {
     const { container } = renderWorkspace();
     await screen.findByText(/Store Floor/, { selector: "h2" });

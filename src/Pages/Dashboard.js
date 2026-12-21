@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import PropTypes from "prop-types";
+import { useNavigate } from "react-router-dom";
 import InventoryForm from "../Component/InventoryForm.jsx";
 import RequisitionForm from "../Component/RequisitionForm.jsx";
 import RequisitionApproval from "../Component/RequisitionApproval.jsx";
@@ -58,7 +59,8 @@ const Dashboard = ({
   setInventory,
   isLoading = false
 }) => {
-  const { token, role: userRole, currentPath, setCurrentPath } = useAuth();
+  const { token, role: userRole, currentPath, setCurrentPath, logout } = useAuth();
+  const navigate = useNavigate();
   const canViewInventoryRole = INVENTORY_VIEW_ROLES.includes(userRole);
   const [activeTab, setActiveTab] = useState(() => {
     if (currentPath && currentPath.includes("tab=")) {
@@ -235,9 +237,9 @@ const Dashboard = ({
     );
   }
 
-  // The Store Desk is a full-width working view: it has its own top bar and
-  // sits directly under the app header, so it skips the padded dashboard card
-  // and the tab strip (the other tabs are one click away in its "More" menu).
+  // The Store Desk is a full-width working view with its own dockable pane. The
+  // pane carries the other tabs and the account links (Help, Change password,
+  // Log out), so it skips the padded dashboard card, the tab strip and the app header.
   if (activeTab === "store" && canViewInventory) {
     return (
       <>
@@ -261,6 +263,13 @@ const Dashboard = ({
             setNotification={showNotification}
             moreTabs={tabButtons.filter((tab) => tab.key !== "store")}
             onOpenTab={handleTabChange}
+            accountLinks={[
+              { key: "help", label: "Help", path: "/help", icon: "help" },
+              ...(isAdmin ? [{ key: "users", label: "User Management", path: "/admin/users", icon: "users" }] : []),
+              { key: "password", label: "Change password", path: "/change-password", icon: "lock" }
+            ]}
+            onNavigate={navigate}
+            onLogout={logout}
           />
         </section>
       </>
