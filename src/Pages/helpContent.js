@@ -140,22 +140,22 @@ export const GUIDE_TABS = [
       {
         title: "Issue approved items",
         steps: [
-          "Open Store Desk, then Issue Desk.",
+          "In the Store Desk side pane, open Issue Desk.",
           "Enter the requester's Unique Code and Receiver Staff ID.",
           "Check the items, then confirm. Stock drops automatically.",
         ],
       },
       {
         title: "Receive goods",
-        steps: ["Open Receive Goods.", "Pick the item and enter the quantity received.", "Confirm to add it to stock."],
+        steps: ["In the side pane, open Receive Goods.", "Pick the item and enter the quantity received.", "Confirm to add it to stock."],
       },
       {
         title: "Add or edit an item",
-        steps: ["Open Stock Register to add a new item.", "Open Inventory List to edit an existing one."],
+        steps: ["In the side pane, open Stock Register and press + Add item.", "To edit an existing item, open Inventory List under Elsewhere in the app."],
       },
       {
         title: "Do a stock take",
-        steps: ["Open Stock Take.", "Enter the counted quantity for each item.", "Review the differences, then confirm."],
+        steps: ["In the side pane, open Stock Take.", "Enter the counted quantity for each item.", "Review the differences, then confirm."],
       },
       {
         title: "Watch low stock",

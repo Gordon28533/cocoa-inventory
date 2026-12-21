@@ -13,16 +13,39 @@ import ReceiveScreen from "./store/ReceiveScreen.jsx";
 import RegisterScreen from "./store/RegisterScreen.jsx";
 import CountScreen from "./store/CountScreen.jsx";
 import ReportsScreen from "./store/ReportsScreen.jsx";
+import Icon from "./store/icons.jsx";
 import "./store/storeWorkspace.css";
 
 const SCREENS = [
-  { key: "floor", label: "Store Floor", icon: "🏬" },
-  { key: "issue", label: "Issue Desk", icon: "📤" },
-  { key: "receive", label: "Receive Goods", icon: "📥" },
-  { key: "register", label: "Stock Register", icon: "📋" },
-  { key: "count", label: "Stock Take", icon: "🔢" },
-  { key: "reports", label: "Reports", icon: "📈" }
+  { key: "floor", label: "Store Floor", icon: "floor" },
+  { key: "issue", label: "Issue Desk", icon: "issue" },
+  { key: "receive", label: "Receive Goods", icon: "receive" },
+  { key: "register", label: "Stock Register", icon: "register" },
+  { key: "count", label: "Stock Take", icon: "count" },
+  { key: "reports", label: "Reports", icon: "reports" }
 ];
+
+// Icons for the other pages of the app, which the side pane links to.
+const TAB_ICONS = {
+  inventory: "box",
+  notifications: "bell",
+  requisition: "doc",
+  myreq: "list",
+  approval: "check",
+  fulfill: "check",
+  audit: "shield",
+  departments: "users"
+};
+
+const ROLE_LABELS = { stores: "Store officer", admin: "Administrator" };
+
+const initialsOf = (name) =>
+  String(name || "")
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0].toUpperCase())
+    .join("") || "S";
 
 const groupReadyBatches = (requisitions) => {
   const grouped = new Map();
@@ -41,14 +64,14 @@ const groupReadyBatches = (requisitions) => {
  * it. Stock figures are quantities only; this system never deals with money.
  */
 const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpenTab }) => {
-  const { user } = useAuth();
+  const { user, role } = useAuth();
   const [screen, setScreen] = useState("floor");
   const [summary, setSummary] = useState(null);
   const [batches, setBatches] = useState([]);
   const [error, setError] = useState("");
   const [bayFilter, setBayFilter] = useState(null);
   const [receiveItemId, setReceiveItemId] = useState("");
-  const [moreOpen, setMoreOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(() => typeof window !== "undefined" && window.innerWidth < 1180);
   // Where the Add Item form was opened from: "register" or "receive".
   const [addFrom, setAddFrom] = useState(null);
   const rootRef = useRef(null);
@@ -90,6 +113,18 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
       if (onStockChanged) await onStockChanged();
     },
     [load, onStockChanged, setNotification]
+  );
+
+  const health = useMemo(() => {
+    const items = summary?.items || [];
+    const out = items.filter((item) => item.status === "out").length;
+    const low = items.filter((item) => item.status === "low").length;
+    return { out, low, ok: items.length - out - low };
+  }, [summary]);
+
+  const todayText = useMemo(
+    () => new Date().toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric" }),
+    []
   );
 
   const itemsById = useMemo(() => new Map((summary?.items || []).map((item) => [item.id, item])), [summary]);
@@ -166,41 +201,80 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
 
   return (
     <div className="sw" ref={rootRef} style={height ? { height } : undefined}>
-      <header className="sw-bar">
-        <div className="sw-brand">Store Desk<small>Storekeeper workspace</small></div>
-        <nav className="sw-tabs" aria-label="Store sections">
-          {SCREENS.map((entry) => (
-            <button
-              type="button"
-              key={entry.key}
-              className={screen === entry.key ? "on" : ""}
-              aria-current={screen === entry.key ? "page" : undefined}
-              onClick={() => go(entry.key)}
-            >
-              <span aria-hidden="true">{entry.icon}</span> {entry.label}
-              {entry.key === "issue" && batches.length > 0 && <span className="n">{batches.length}</span>}
-            </button>
-          ))}
-        </nav>
-        {moreTabs.length > 0 && onOpenTab && (
-          <div className="sw-more">
-            <button type="button" aria-haspopup="true" aria-expanded={moreOpen} onClick={() => setMoreOpen((open) => !open)}>
-              More ▾
-            </button>
-            {moreOpen && (
-              <ul role="menu">
+      <aside className={`sw-side${collapsed ? " rail" : ""}`} aria-label="Store Desk side pane">
+        <div className="sw-logo">
+          <i><Icon name="box" size={17} /></i>
+          <b>Store Desk<small>Storekeeper workspace</small></b>
+        </div>
+        <div className="sw-navs">
+          <h6>Store Desk</h6>
+          <nav aria-label="Store sections">
+            {SCREENS.map((entry) => (
+              <button
+                type="button"
+                key={entry.key}
+                title={entry.label}
+                className={`sw-nv${screen === entry.key ? " on" : ""}`}
+                aria-current={screen === entry.key ? "page" : undefined}
+                onClick={() => go(entry.key)}
+              >
+                <span className="ico"><Icon name={entry.icon} /></span>
+                <span className="lb">{entry.label}</span>
+                {entry.key === "issue" && batches.length > 0 && <span className="n">{batches.length}</span>}
+              </button>
+            ))}
+          </nav>
+          {moreTabs.length > 0 && onOpenTab && (
+            <>
+              <h6>Elsewhere in the app</h6>
+              <nav aria-label="Other pages">
                 {moreTabs.map((tab) => (
-                  <li key={tab.key} role="none">
-                    <button type="button" role="menuitem" onClick={() => onOpenTab(tab.key)}>{tab.label}</button>
-                  </li>
+                  <button type="button" key={tab.key} title={tab.label} className="sw-nv" onClick={() => onOpenTab(tab.key)}>
+                    <span className="ico"><Icon name={TAB_ICONS[tab.key] || "box"} /></span>
+                    <span className="lb">{tab.label}</span>
+                    <span className="chev lb"><Icon name="chevron" size={12} /></span>
+                  </button>
                 ))}
-              </ul>
-            )}
+              </nav>
+            </>
+          )}
+        </div>
+        {summary && (
+          <div className="sw-health" aria-label="Stock health">
+            <div className="t">Stock health</div>
+            <div className="r"><em style={{ "--c": "#ef4444" }}>Out of stock</em><b>{health.out}</b></div>
+            <div className="r"><em style={{ "--c": "#f59e0b" }}>Below reorder</em><b>{health.low}</b></div>
+            <div className="r"><em style={{ "--c": "#22c55e" }}>Healthy</em><b>{health.ok}</b></div>
           </div>
         )}
-        <div className="sw-user"><b>{user || "Store officer"}</b></div>
-      </header>
-      <main className="sw-main">{content}</main>
+      </aside>
+      <div className="sw-col">
+        <header className="sw-top">
+          <button
+            type="button"
+            className="sw-ib"
+            aria-label={collapsed ? "Expand side pane" : "Collapse side pane"}
+            aria-expanded={!collapsed}
+            onClick={() => setCollapsed((value) => !value)}
+          >
+            <Icon name="menu" />
+          </button>
+          <span className="sw-crumb">{SCREENS.find((entry) => entry.key === screen)?.label}</span>
+          <div className="sw-topr">
+            <span className="sw-date"><Icon name="calendar" size={15} />{todayText}</span>
+            {onOpenTab && moreTabs.some((tab) => tab.key === "notifications") && (
+              <button type="button" className="sw-ib" aria-label="Open notifications" onClick={() => onOpenTab("notifications")}>
+                <Icon name="bell" />
+              </button>
+            )}
+            <div className="sw-me">
+              <span className="av" aria-hidden="true">{initialsOf(user)}</span>
+              <div><b>{user || "Store officer"}</b><span>{ROLE_LABELS[role] || "Store Desk"}</span></div>
+            </div>
+          </div>
+        </header>
+        <main className="sw-main">{content}</main>
+      </div>
       {addFrom &&
         summary &&
         createPortal(

@@ -45,6 +45,7 @@ const renderWorkspace = (props = {}) =>
 
 beforeEach(() => {
   jest.clearAllMocks();
+  window.innerWidth = 1366;
   api.getStoreSummary.mockResolvedValue(summary);
   api.getRequisitions.mockResolvedValue(waiting);
   api.getStoreReports.mockResolvedValue({ monthly: [], by_department: [] });
@@ -59,6 +60,40 @@ describe("StoreWorkspace", () => {
     expect(screen.getByText("Waiting to be issued").closest(".sw-kpi")).toHaveTextContent("2");
     expect(screen.getByText(/Stapler is below reorder level/)).toBeInTheDocument();
     expect(screen.getByText(/Marker is out of stock/)).toBeInTheDocument();
+  });
+
+  it("puts the store sections in a side pane and marks the open one", async () => {
+    renderWorkspace();
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    const pane = screen.getByRole("complementary", { name: "Store Desk side pane" });
+    expect(within(pane).getByRole("button", { name: /Store Floor/ })).toHaveAttribute("aria-current", "page");
+    expect(within(pane).getByRole("button", { name: /Issue Desk/ })).toHaveTextContent("2");
+    fireEvent.click(within(pane).getByRole("button", { name: /Reports/ }));
+    expect(within(pane).getByRole("button", { name: /Reports/ })).toHaveAttribute("aria-current", "page");
+    expect(within(pane).getByRole("button", { name: /Store Floor/ })).not.toHaveAttribute("aria-current");
+  });
+
+  it("links to the other pages of the app from the side pane", async () => {
+    const onOpenTab = jest.fn();
+    renderWorkspace({ moreTabs: [{ key: "inventory", label: "Inventory List" }, { key: "notifications", label: "Notifications" }], onOpenTab });
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    fireEvent.click(screen.getByRole("button", { name: "Inventory List" }));
+    expect(onOpenTab).toHaveBeenCalledWith("inventory");
+    fireEvent.click(screen.getByRole("button", { name: "Open notifications" }));
+    expect(onOpenTab).toHaveBeenCalledWith("notifications");
+  });
+
+  it("shows stock health in the side pane and can fold the pane to icons", async () => {
+    renderWorkspace();
+    await screen.findByText(/Store Floor/, { selector: "h2" });
+    const health = screen.getByLabelText("Stock health");
+    expect(health).toHaveTextContent(/Out of stock1/);
+    expect(health).toHaveTextContent(/Below reorder1/);
+    expect(health).toHaveTextContent(/Healthy1/);
+    const toggle = screen.getByRole("button", { name: "Collapse side pane" });
+    fireEvent.click(toggle);
+    expect(screen.getByRole("complementary")).toHaveClass("rail");
+    expect(screen.getByRole("button", { name: "Expand side pane" })).toBeInTheDocument();
   });
 
   it("never shows a price or a money amount", async () => {

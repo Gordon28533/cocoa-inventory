@@ -122,24 +122,24 @@ You run the Store Desk. Stores and Admin are the only roles that see stock.
 
 ### Issue approved items
 
-1. Open Store Desk, then Issue Desk.
+1. In the Store Desk side pane, open Issue Desk.
 2. Enter the requester's Unique Code and Receiver Staff ID.
 3. Check the items, then confirm. Stock drops automatically.
 
 ### Receive goods
 
-1. Open Receive Goods.
+1. In the side pane, open Receive Goods.
 2. Pick the item and enter the quantity received.
 3. Confirm to add it to stock.
 
 ### Add or edit an item
 
-1. Open Stock Register to add a new item.
-2. Open Inventory List to edit an existing one.
+1. In the side pane, open Stock Register and press + Add item.
+2. To edit an existing item, open Inventory List under Elsewhere in the app.
 
 ### Do a stock take
 
-1. Open Stock Take.
+1. In the side pane, open Stock Take.
 2. Enter the counted quantity for each item.
 3. Review the differences, then confirm.
 

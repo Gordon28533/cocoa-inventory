@@ -1,6 +1,7 @@
 import React, { useMemo } from "react";
 import PropTypes from "prop-types";
 import { FlowChart, Rank } from "./Tag.jsx";
+import Icon from "./icons.jsx";
 import { UNASSIGNED_BAY, buildAttention, groupByBay } from "./storeLogic.js";
 
 const FloorScreen = ({ summary, waitingCount, onGo, onOpenBay }) => {
@@ -9,6 +10,9 @@ const FloorScreen = ({ summary, waitingCount, onGo, onOpenBay }) => {
   const attention = useMemo(() => buildAttention(items, waitingCount), [items, waitingCount]);
   const categories = new Set(items.map((item) => item.category).filter(Boolean)).size;
   const flow = summary.flow.map((d) => ({ ...d, key: d.day }));
+  const outCount = items.filter((i) => i.status === "out").length;
+  const lowCount = items.filter((i) => i.status === "low").length;
+  const unitsOut = flow.reduce((sum, d) => sum + (Number(d.out) || 0), 0);
 
   return (
     <section className="sw-screen" aria-label="Store floor">
@@ -24,10 +28,26 @@ const FloorScreen = ({ summary, waitingCount, onGo, onOpenBay }) => {
       </div>
 
       <div className="sw-kpis">
-        <div className="sw-card sw-kpi"><b>{items.length}</b><span>Items on the register<i>across {categories} categor{categories === 1 ? "y" : "ies"}</i></span></div>
-        <div className="sw-card sw-kpi bad"><b>{items.filter((i) => i.status === "out").length}</b><span>Out of stock<i>needs supplier action</i></span></div>
-        <div className="sw-card sw-kpi warn"><b>{items.filter((i) => i.status === "low").length}</b><span>Below reorder level<i>about to run out</i></span></div>
-        <div className="sw-card sw-kpi"><b>{waitingCount}</b><span>Waiting to be issued<i>approved, not yet handed over</i></span></div>
+        <div className="sw-card sw-kpi k-blue">
+          <span className="ki"><Icon name="box" size={21} /></span>
+          <span><small>Items on the register</small><b>{items.length}</b><i>across {categories} categor{categories === 1 ? "y" : "ies"}</i></span>
+        </div>
+        <div className="sw-card sw-kpi k-rose">
+          <span className="ki"><Icon name="alert" size={21} /></span>
+          <span><small>Out of stock</small><b>{outCount}</b><i>needs supplier action</i></span>
+        </div>
+        <div className="sw-card sw-kpi k-amber">
+          <span className="ki"><Icon name="trend" size={21} /></span>
+          <span><small>Below reorder level</small><b>{lowCount}</b><i>about to run out</i></span>
+        </div>
+        <div className="sw-card sw-kpi k-teal">
+          <span className="ki"><Icon name="issue" size={21} /></span>
+          <span><small>Waiting to be issued</small><b>{waitingCount}</b><i>approved, not yet handed over</i></span>
+        </div>
+        <div className="sw-card sw-kpi k-violet">
+          <span className="ki"><Icon name="reports" size={21} /></span>
+          <span><small>Units issued</small><b>{unitsOut}</b><i>last 14 days</i></span>
+        </div>
       </div>
 
       <div className="sw-body sw-floor-body">
@@ -74,7 +94,7 @@ const FloorScreen = ({ summary, waitingCount, onGo, onOpenBay }) => {
           </div>
         </div>
 
-        <div className="sw-card">
+        <div className="sw-card sw-f-flow">
           <h3>Goods in vs goods out <span>last 14 days</span></h3>
           {flow.length === 0 ? (
             <div className="sw-empty">No movements recorded yet. They appear as soon as you receive or issue goods.</div>
@@ -83,7 +103,7 @@ const FloorScreen = ({ summary, waitingCount, onGo, onOpenBay }) => {
           )}
         </div>
 
-        <div className="sw-card">
+        <div className="sw-card sw-f-top">
           <h3>Most requested <span>units, last 30 days</span></h3>
           <div className="sw-sc">
             {summary.top_issued.length === 0 ? (
