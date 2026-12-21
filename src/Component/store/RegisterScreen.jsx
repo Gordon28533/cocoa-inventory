@@ -71,7 +71,7 @@ const RegisterScreen = ({ items, bayFilter = null, onClearBay, onReceive, onBayC
           <button type="button" className="sw-btn" onClick={onAddItem}>+ Add item</button>
         </div>
       </div>
-      <div className="sw-body" style={{ gridTemplateColumns: "1fr 400px" }}>
+      <div className="sw-body" style={{ gridTemplateColumns: "minmax(0, 1fr) 340px" }}>
         <div className="sw-card">
           <div className="sw-filters">
             <input aria-label="Search items" placeholder="Search name or code…" value={query} onChange={(e) => setQuery(e.target.value)} />
