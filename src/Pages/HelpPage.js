@@ -1,21 +1,22 @@
 import React, { useState } from "react";
 import { useAuth } from "../Context/AuthContext.js";
 import useDocumentTitle from "../hooks/useDocumentTitle.js";
-import { GUIDE_TABS, GUIDE_TITLE, defaultGuideTab } from "./helpContent.js";
+import { GUIDE_TITLE, defaultGuideTab, guideTabsForRole } from "./helpContent.js";
 
-/** In-app user guide: one tab per role, opened on the signed-in user's own. */
+/** In-app user guide: Basics plus the signed-in user's own role only. */
 const HelpPage = () => {
   const { role } = useAuth();
   const [activeKey, setActiveKey] = useState(() => defaultGuideTab(role));
   useDocumentTitle("Help");
 
-  const active = GUIDE_TABS.find((tab) => tab.key === activeKey) || GUIDE_TABS[0];
+  const tabs = guideTabsForRole(role);
+  const active = tabs.find((tab) => tab.key === activeKey) || tabs[0];
 
   return (
     <div className="dashboard-container help-page">
       <h1 className="help-page__title">{GUIDE_TITLE}</h1>
-      <div className="nav-tabs" role="tablist" aria-label="Guide by role">
-        {GUIDE_TABS.map((tab) => (
+      <div className="nav-tabs" role="tablist" aria-label="Your guide">
+        {tabs.map((tab) => (
           <button
             key={tab.key}
             id={`help-tab-${tab.key}`}
