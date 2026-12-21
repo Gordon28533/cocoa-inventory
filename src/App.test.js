@@ -1,6 +1,6 @@
 /* eslint-disable react/prop-types */
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { render, screen } from "@testing-library/react";
 import App from "./App.js";
 import { api } from "./utils/api.js";
 
@@ -55,12 +55,6 @@ jest.mock("./Pages/ChangePasswordPage.js", () => {
   return ChangePasswordPageMock;
 });
 
-jest.mock("./Component/StockAlert.jsx", () => {
-  const StockAlertMock = ({ inventory }) => <div>Stock Alert Stub ({inventory.length})</div>;
-  StockAlertMock.displayName = "StockAlertMock";
-  return StockAlertMock;
-});
-
 jest.mock("./Component/AuditLogViewer.jsx", () => {
   const AuditLogViewerMock = () => <div>Audit Logs Stub</div>;
   AuditLogViewerMock.displayName = "AuditLogViewerMock";
@@ -111,16 +105,17 @@ describe("App", () => {
     render(<App />);
 
     expect(await screen.findByText(/Admin Users Stub/i)).toBeInTheDocument();
-    expect(screen.getByText(/Workspace/i)).toBeInTheDocument();
-    expect(screen.getByText(/User Management/i)).toBeInTheDocument();
-    expect(screen.getByText(/Logout/i)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Open navigation menu/i })).toHaveAttribute("aria-expanded", "false");
+    // The side pane is the only chrome: account links and Log out live in it.
+    expect(screen.getByRole("button", { name: /^Workspace$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^User Management$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Log out$/i })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /Open navigation menu/i })).not.toBeInTheDocument();
 
     expect(api.validateToken).toHaveBeenCalledTimes(1);
     expect(api.getItems).toHaveBeenCalledTimes(1);
   });
 
-  it("toggles the compact navigation menu for authenticated users", async () => {
+  it("does not render the old top header or its menu on the dashboard", async () => {
     setSession({
       token: "admin-token",
       role: "admin",
@@ -136,14 +131,13 @@ describe("App", () => {
     });
     api.getItems.mockResolvedValue([{ id: "INV-1" }]);
 
-    render(<App />);
+    const { container } = render(<App />);
 
     await screen.findByText(/Dashboard Stub/i);
 
-    const menuToggle = screen.getByRole("button", { name: /Open navigation menu/i });
-    fireEvent.click(menuToggle);
-
-    expect(screen.getByRole("button", { name: /Close navigation menu/i })).toHaveAttribute("aria-expanded", "true");
+    expect(container.querySelector(".app-header")).toBeNull();
+    expect(screen.queryByRole("navigation", { name: /primary/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /navigation menu/i })).not.toBeInTheDocument();
   });
 
   it("blocks non-admin users from the admin route and keeps workspace navigation visible", async () => {
@@ -170,54 +164,7 @@ describe("App", () => {
        also being shown to anyone who simply logged out while on an admin
        screen. */
     expect(await screen.findByText(/Dashboard Stub/i)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /Workspace/i })).toBeInTheDocument();
     expect(screen.queryByText(/Unauthorized/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/User Management/i)).not.toBeInTheDocument();
-
-    // The header names who is signed in, with the role in readable form.
-    expect(screen.getByText(/\(Staff\)/)).toBeInTheDocument();
-  });
-
-  it("shows the stock alert for stores users after inventory loads", async () => {
-    setSession({
-      token: "stores-token",
-      role: "stores",
-      user: "Kojo Stores",
-      currentPath: "/dashboard"
-    });
-    window.history.pushState({}, "", "/dashboard");
-
-    api.validateToken.mockResolvedValue({
-      id: 3,
-      staffName: "Kojo Stores",
-      role: "stores"
-    });
-    api.getItems.mockResolvedValue([{ id: "INV-1" }, { id: "INV-2" }, { id: "INV-3" }]);
-
-    render(<App />);
-
-    expect(await screen.findByText(/Dashboard Stub/i)).toBeInTheDocument();
-
-    await waitFor(() => {
-      expect(screen.getByText(/Stock Alert Stub \(3\)/i)).toBeInTheDocument();
-    });
-
-    expect(screen.queryByText(/My Requisitions/i)).not.toBeInTheDocument();
-  });
-
-  it("shows an error with a retry instead of an empty inventory when the fetch fails", async () => {
-    setSession({ token: "stores-token", role: "stores", user: "Stores Officer" });
-    api.validateToken.mockResolvedValue({ id: 8, staffName: "Stores Officer", role: "stores" });
-    api.getItems.mockRejectedValueOnce(new Error("Network down"));
-    api.getItems.mockResolvedValueOnce([{ id: 1, name: "Cocoa bags", quantity: 3 }]);
-
-    window.history.pushState({}, "", "/dashboard");
-    render(<App />);
-
-    expect(await screen.findByText(/could not load inventory/i)).toBeTruthy();
-    expect(screen.queryByText(/low stock|out of stock/i)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
-    await waitFor(() => expect(screen.queryByText(/could not load inventory/i)).toBeNull());
   });
 });

@@ -107,7 +107,6 @@ describe("StoreWorkspace", () => {
     expect(onNavigate).toHaveBeenCalledWith("/change-password");
     fireEvent.click(screen.getByRole("button", { name: "Log out" }));
     expect(onLogout).toHaveBeenCalled();
-    expect(document.body.getAttribute("data-store-desk")).toBe("on");
   });
 
   it("docks on the left by default, moves to another side and remembers it", async () => {

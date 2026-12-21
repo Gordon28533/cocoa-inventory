@@ -4,7 +4,7 @@
 
 ## Basics
 
-Everyone signs in the same way and sees only the tabs their role needs.
+Everyone signs in the same way and sees only the pages their role needs, in the side pane. Help, Change password and Log out are in the pane too, and Move pane docks it left, right, top or bottom.
 
 ### Sign in
 
@@ -13,13 +13,13 @@ Everyone signs in the same way and sees only the tabs their role needs.
 
 ### Change your password
 
-1. Press Change Password at the top right.
+1. In the side pane, press Change password.
 2. Enter your current password, then the new one twice.
 3. Save, then use the new password next time.
 
 ### Check notifications
 
-1. Open the Notifications tab.
+1. In the side pane, open Notifications.
 2. Read anything new, such as an approval or a rejection, then carry on.
 
 ### How a requisition moves
@@ -34,7 +34,7 @@ You ask for items. You never see stock lists or quantities; you are told whether
 
 ### Raise a requisition
 
-1. Open the Requisition tab.
+1. In the side pane, open Requisition.
 2. Pick your department and write the purpose.
 3. Type an item name or code, pick it from the list, set the quantity.
 4. Add more items if needed, then submit.
@@ -109,7 +109,7 @@ Account Manager and IT Manager. You approve, and you can also raise requisitions
 
 ### Raise a requisition
 
-1. Open the Requisition tab and fill it in as Staff do.
+1. In the side pane, open Requisition and fill it in as Staff do.
 2. Track it under My Requisitions.
 
 ### Reject
@@ -160,7 +160,7 @@ You manage people and departments, and can see everything stores can see.
 
 ### Manage departments
 
-1. Open the Departments tab.
+1. In the side pane, open Departments.
 2. Add a department, or edit one that exists.
 
 ### Review the audit log

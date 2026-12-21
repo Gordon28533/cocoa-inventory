@@ -7,7 +7,7 @@
 --sw-ok:#15803d;--sw-ok-bg:#e6f4ea;--sw-warn:#a16207;--sw-warn-bg:#fdf1d8;--sw-bad:#b91c1c;--sw-bad-bg:#fde8e8;--sw-dead:#5f6877;--sw-dead-bg:#eceef2;--sw-r:10px;--sw-g:12px;
 display:flex;flex-direction:row;height:calc(100vh - 140px);min-height:520px;background:var(--sw-bg);color:var(--sw-text);border-radius:12px;overflow:hidden;font-size:14px;line-height:1.4}
 .sw *{box-sizing:border-box}
-.sw button,.sw input,.sw select,.sw textarea{font:inherit;color:inherit}
+.sw:not(.sw-pg) button,.sw:not(.sw-pg) input,.sw:not(.sw-pg) select,.sw:not(.sw-pg) textarea,.sw-side button,.sw-top button{font:inherit;color:inherit}
 .sw-main{flex:1;min-height:0;padding:12px 16px 14px;display:flex;flex-direction:column}
 .sw-screen{flex:1;min-height:0;display:flex;flex-direction:column;gap:var(--sw-g)}
 .sw-head{flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:36px}
@@ -168,15 +168,16 @@ display:flex;flex-direction:row;height:calc(100vh - 140px);min-height:520px;back
 .dock-top .sw-acct,.dock-bottom .sw-acct{flex-direction:row;align-items:center;border:0;margin:0 0 0 6px;padding:0;gap:2px;border-left:1px solid #22344d;padding-left:6px}
 .dock-top .sw-me,.dock-bottom .sw-me{padding:0 4px}
 .dock-top .sw-nv .n,.dock-bottom .sw-nv .n{margin-left:2px}
-/* the app header steps aside while the pane carries the account links */
-body[data-store-desk="on"] .app-header{display:none}
 .dock-top .sw-logo b,.dock-bottom .sw-logo b{display:none}
 .dock-top .sw-nv,.dock-bottom .sw-nv{padding:8px 9px;font-size:12.5px;gap:8px}
 
-/* ── Fill the whole browser window (the pane replaces the app header) ── */
-body[data-store-desk="on"] .container{max-width:none;padding:0;margin:0;min-height:0}
-body[data-store-desk="on"] #main-content{outline:0}
-body[data-store-desk="on"] .sw{border-radius:0;width:100%;height:100vh;height:100dvh;min-height:480px}
+/* ── The pane is the app shell: it fills the whole browser window on every page ── */
+.app-frame{min-height:100vh;min-height:100dvh}
+.app-frame #main-content{outline:0}
+.sw{border-radius:0;width:100%;height:100vh;height:100dvh;min-height:480px}
+/* page mode (every screen except the Store Desk floor): the pane frames a scrolling sheet */
+.sw-main.sw-page{display:block;overflow:auto;padding:16px 20px 24px}
+.sw-sheet{max-width:1200px;margin:0 auto}
 .sw-side.rail .sw-me{justify-content:center;padding:8px 0 0}
 .sw-side.rail .sw-me .nm,.sw-side.rail .sw-acct h6{display:none}
 .sw-side.rail .sw-acct{padding:6px 8px 8px}
@@ -185,3 +186,8 @@ body[data-store-desk="on"] .sw{border-radius:0;width:100%;height:100vh;height:10
    current section keeps its label, the rest are icons (their title names them). */
 .dock-top .sw-side,.dock-bottom .sw-side{overflow:hidden}
 @media(max-width:1340px){.dock-top .sw-nv:not(.on) .lb,.dock-bottom .sw-nv:not(.on) .lb{display:none}}
+
+/* Standalone forms (change password) sit in the same card as the other pages */
+.sw-sheet .page-form-shell{background:var(--color-surface-muted,#f6f8fc);border:1px solid var(--color-border,#dde4ee);border-radius:12px;padding:24px;max-width:440px;margin:24px auto}
+.sw-sheet .page-form-shell h2{margin:0 0 6px}
+.sw-sheet .page-form-shell .field-help{margin:0 0 16px}
