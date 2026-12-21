@@ -200,7 +200,9 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
       query += " ORDER BY r.created_at DESC LIMIT ? OFFSET ?";
       params.push(limit, offset);
       const [rows] = await db.execute(query, params);
-      res.json(rows);
+      // is_own lets the approval screen leave out what the caller raised
+      // themselves, since nobody may decide their own requisition.
+      res.json(rows.map((row) => ({ ...row, is_own: String(row.requested_by) === String(req.user.id) })));
     } catch (error) {
       logUnexpectedError(console, "Error fetching requisitions", error);
       return serverError(res, "Failed to fetch requisitions", error);

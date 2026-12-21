@@ -189,7 +189,7 @@ describe("/requisitions routes", () => {
         });
 
         assert.equal(response.status, 200);
-        assert.deepEqual(data, [{ id: 5, requested_by: 22, status: "pending" }]);
+        assert.deepEqual(data, [{ id: 5, requested_by: 22, status: "pending", is_own: true }]);
       }
     );
   });
@@ -247,7 +247,7 @@ describe("/requisitions routes", () => {
           headers: authHeaders(token)
         });
         assert.equal(response.status, 200);
-        assert.deepEqual(data, [{ id: 8, requested_by: "31", status: "pending" }]);
+        assert.deepEqual(data, [{ id: 8, requested_by: "31", status: "pending", is_own: true }]);
       }
     );
   });
