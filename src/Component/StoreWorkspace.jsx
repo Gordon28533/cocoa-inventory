@@ -147,10 +147,11 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
     const pane = event.currentTarget.closest(".sw-side")?.getBoundingClientRect() || r;
     const w = window.innerWidth;
     const h = window.innerHeight;
+    const where = window.innerWidth < 1000 ? "top" : dock;
     const style =
-      dock === "right" ? { right: w - pane.left + 8, bottom: Math.max(h - r.bottom, 8) }
-      : dock === "top" ? { top: pane.bottom + 8, right: Math.max(w - r.right, 8) }
-      : dock === "bottom" ? { bottom: h - pane.top + 8, right: Math.max(w - r.right, 8) }
+      where === "right" ? { right: w - pane.left + 8, bottom: Math.max(h - r.bottom, 8) }
+      : where === "top" ? { top: pane.bottom + 8, right: Math.max(w - r.right, 8) }
+      : where === "bottom" ? { bottom: h - pane.top + 8, right: Math.max(w - r.right, 8) }
       : { left: pane.right + 8, bottom: Math.max(h - r.bottom, 8) };
     setPopStyle(style);
     setDockOpen(true);
