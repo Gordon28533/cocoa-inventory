@@ -75,7 +75,7 @@ jest.mock("../Component/StoreWorkspace.jsx", () => {
     <div>
       <div>Store Workspace Stub</div>
       {moreTabs.map((tab) => (
-        <button type="button" role="tab" key={tab.key} onClick={() => onOpenTab(tab.key)}>
+        <button type="button" key={tab.key} onClick={() => onOpenTab(tab.key)}>
           {tab.label}
         </button>
       ))}
@@ -128,7 +128,9 @@ describe("Dashboard", () => {
     currentPath = "/dashboard",
     setCurrentPath = jest.fn(),
     logout = jest.fn(),
-    inventory = [{ id: "INV-1", name: "Laptop", category: "IT", type: "Device", quantity: 5 }]
+    inventory = [{ id: "INV-1", name: "Laptop", category: "IT", type: "Device", quantity: 5 }],
+    inventoryError = "",
+    onRetryInventory = jest.fn()
   } = {}) => {
     const setInventory = jest.fn();
 
@@ -145,12 +147,12 @@ describe("Dashboard", () => {
         }}
       >
         <MemoryRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
-          <Dashboard inventory={inventory} setInventory={setInventory} />
+          <Dashboard inventory={inventory} setInventory={setInventory} inventoryError={inventoryError} onRetryInventory={onRetryInventory} />
         </MemoryRouter>
       </AuthContext.Provider>
     );
 
-    return { ...view, setInventory, setCurrentPath, logout };
+    return { ...view, setInventory, setCurrentPath, logout, onRetryInventory };
   };
 
   beforeEach(() => {
@@ -163,7 +165,7 @@ describe("Dashboard", () => {
     // Stores and admin land on the Store Desk; the stock list is one tab away.
     expect(screen.getByRole("heading", { level: 1, name: /Store Desk/i })).toBeInTheDocument();
     expect(screen.getByText(/Store Workspace Stub/i)).toBeInTheDocument();
-    fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Inventory List/i }));
 
     /* The page heading follows the selected tab rather than being the fixed
        string "Inventory Dashboard", so this asserts on the <h1> specifically:
@@ -179,7 +181,7 @@ describe("Dashboard", () => {
   it("shows the approvals tab for branch account users", () => {
     renderDashboard({ role: "account" });
 
-    expect(screen.getByRole("tab", { name: /^Approvals$/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Approvals$/i })).toBeInTheDocument();
     expect(screen.queryByText(/My Requisitions/i)).not.toBeInTheDocument();
   });
 
@@ -188,7 +190,7 @@ describe("Dashboard", () => {
 
     renderDashboard({ role: "user", user: "Grace", currentPath: "/dashboard", setCurrentPath });
 
-    fireEvent.click(screen.getByRole("tab", { name: /^Requisition$/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Requisition$/i }));
 
     expect(await screen.findByText(/Create Requisition Stub/i)).toBeInTheDocument();
     expect(setCurrentPath).toHaveBeenCalledWith("/dashboard?tab=requisition");
@@ -205,7 +207,7 @@ describe("Dashboard", () => {
     const { setInventory } = renderDashboard({ role: "stores", user: "Stores User" });
     api.updateItem.mockResolvedValue({ success: true });
 
-    fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Inventory List/i }));
     fireEvent.click(screen.getByRole("button", { name: /Trigger Edit/i }));
 
     expect(screen.getByText(/Edit Inventory Item/i)).toBeInTheDocument();
@@ -235,7 +237,7 @@ describe("Dashboard", () => {
     (role) => {
       renderDashboard({ role });
 
-      expect(screen.queryByRole("tab", { name: /Inventory List/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Inventory List/i })).not.toBeInTheDocument();
       expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
     }
   );
@@ -250,9 +252,9 @@ describe("Dashboard", () => {
   it("lets managers raise requisitions, and lands them on their approval queue", async () => {
     for (const role of ["account_manager", "it_manager"]) {
       const { unmount } = renderDashboard({ role });
-      expect(screen.getByRole("tab", { name: /^Requisition$/i })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: /^My Requisitions$/i })).toBeInTheDocument();
-      expect(screen.getByRole("tab", { name: /^Approvals$/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Requisition$/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^My Requisitions$/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /^Approvals$/i })).toBeInTheDocument();
       expect(await screen.findByText(/Approvals Stub/i)).toBeInTheDocument();
       unmount();
     }
@@ -261,7 +263,7 @@ describe("Dashboard", () => {
   it("keeps department approvers off the requisition form", () => {
     for (const role of ["account", "hod", "deputy_hod"]) {
       const { unmount } = renderDashboard({ role });
-      expect(screen.queryByRole("tab", { name: /^Requisition$/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /^Requisition$/i })).not.toBeInTheDocument();
       unmount();
     }
   });
@@ -276,7 +278,7 @@ describe("Dashboard", () => {
 
     for (const role of ["user", "hod", "deputy_hod", "account", "account_manager", "it_manager"]) {
       const { unmount } = renderDashboard({ role });
-      expect(screen.queryByRole("tab", { name: /Store Desk/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Store Desk/i })).not.toBeInTheDocument();
       expect(screen.queryByText(/Store Workspace Stub/i)).not.toBeInTheDocument();
       unmount();
     }
@@ -285,7 +287,7 @@ describe("Dashboard", () => {
   it("keeps the inventory tab for stores and admin only", () => {
     for (const role of ["stores", "admin"]) {
       const { unmount } = renderDashboard({ role });
-      expect(screen.getByRole("tab", { name: /Inventory List/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Inventory List/i })).toBeInTheDocument();
       unmount();
     }
   });
@@ -296,7 +298,7 @@ describe("Dashboard", () => {
       api.updateItem.mockResolvedValue({ success: true });
       renderDashboard({ role: "stores" });
 
-      fireEvent.click(screen.getByRole("tab", { name: /Inventory List/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Inventory List/i }));
       fireEvent.click(screen.getByRole("button", { name: /Trigger Edit/i }));
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: /Submit Inventory Edit/i }));
@@ -310,5 +312,22 @@ describe("Dashboard", () => {
     } finally {
       jest.useRealTimers();
     }
+  });
+
+  it("shows an error with a retry on the inventory page instead of an empty list", () => {
+    const { onRetryInventory } = renderDashboard({ role: "stores", inventory: [], inventoryError: "Network down" });
+
+    fireEvent.click(screen.getByRole("button", { name: /Inventory List/i }));
+
+    expect(screen.getByText(/could not load inventory/i)).toBeInTheDocument();
+    expect(screen.queryByText(/low stock|out of stock/i)).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /retry/i }));
+    expect(onRetryInventory).toHaveBeenCalledTimes(1);
+  });
+
+  it("keeps the stock alert off pages for departments", () => {
+    renderDashboard({ role: "user", currentPath: "/dashboard?tab=notifications" });
+    expect(screen.queryByText(/low stock|out of stock/i)).not.toBeInTheDocument();
   });
 });
