@@ -201,7 +201,7 @@ display:flex;flex-direction:row;height:calc(100vh - 140px);min-height:520px;back
 .sw-sheet .feature-panel__header h2,.sw-sheet .form-container h3,.sw-sheet .inventory-list__header h2,.sw-sheet .audit-header__title,.sw-sheet .page-form-shell h2{font-size:18px;line-height:1.25;margin:0}
 .sw-sheet .form-container>h3{margin-bottom:10px}
 .sw-sheet .feature-panel{gap:10px}
-.sw-sheet .feature-panel--notif{grid-template-columns:repeat(auto-fit,minmax(420px,1fr));align-items:start}
+.sw-sheet .feature-panel--notif{grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));align-items:start}
 .sw-sheet .feature-panel--notif>.feature-panel__header,.sw-sheet .feature-panel--notif>.state-notice{grid-column:1/-1}
 .sw-sheet .notif-section{padding:12px 14px}
 .sw-sheet .notif-section__title{font-size:15px;margin:0 0 8px}
