@@ -19,7 +19,13 @@ import { INVENTORY_VIEW_ROLES } from "../config/constants.js";
 import "../styles.css";
 
 const APPROVER_ROLES = ["account", "hod", "deputy_hod", "it_manager", "account_manager"];
-const NON_REQUESTER_ROLES = [...APPROVER_ROLES, "stores"];
+// Managers approve at their step and can also raise their own requests.
+// Department approvers and the store keeper stay on the approving/supplying side.
+const MANAGER_ROLES = ["it_manager", "account_manager"];
+const NON_REQUESTER_ROLES = [
+  ...APPROVER_ROLES.filter((role) => !MANAGER_ROLES.includes(role)),
+  "stores"
+];
 const DASHBOARD_TABS = ["store", "inventory", "notifications", "requisition", "myreq", "approval", "fulfill", "audit", "departments"];
 
 const inferNotificationTone = (message) => {
@@ -136,11 +142,14 @@ const Dashboard = ({
       return;
     }
 
-    // Requesters land on the requisition form; everyone else on their first tab.
+    // Plain requesters land on the requisition form. Managers can request too,
+    // but they mostly work their approval queue, so they land there. Everyone
+    // else lands on their first tab.
+    const landingKey = canRequest ? (isApprover ? "approval" : "requisition") : null;
     setActiveTab(
-      (tabButtons.find((tab) => tab.key === "requisition") || tabButtons[0])?.key || "notifications"
+      (tabButtons.find((tab) => tab.key === landingKey) || tabButtons[0])?.key || "notifications"
     );
-  }, [activeTab, tabButtons]);
+  }, [activeTab, canRequest, isApprover, tabButtons]);
 
   const handleTabChange = (tab) => {
     setActiveTab(tab);

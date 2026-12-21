@@ -194,6 +194,97 @@ describe("/requisitions routes", () => {
     );
   });
 
+  it("lets a manager raise a requisition for their own department", async () => {
+    for (const role of ["account_manager", "it_manager"]) {
+      const token = createTestToken({ id: 31, role, department_id: 3 });
+      const inserts = [];
+      const db = createMockDb({
+        async execute(sql, params) {
+          if (sql.includes("SELECT id, name, is_head_office FROM departments WHERE id = ?")) {
+            return [[{ id: 3, name: "IT", is_head_office: 0 }]];
+          }
+          if (sql.includes("SELECT name, quantity FROM inventory WHERE id = ?")) {
+            return [[{ name: "Paper", quantity: 10 }]];
+          }
+          if (sql.includes("INSERT INTO requisitions")) { inserts.push(params); return [[]]; }
+          if (sql.includes("INSERT INTO audit_logs")) return [[]];
+          throw new Error(`Unexpected SQL: ${sql}`);
+        }
+      });
+
+      await withTestApp(
+        { databaseManager: createMockDatabaseManager({ db }) },
+        async ({ baseUrl }) => {
+          const { response } = await fetchJson(baseUrl, "/requisitions", {
+            method: "POST",
+            headers: authHeaders(token),
+            body: JSON.stringify({ items: [{ id: "INV-1", quantity: 2 }], department_id: 3 })
+          });
+          assert.equal(response.status, 201, role);
+          assert.equal(inserts.length, 1, role);
+          assert.equal(inserts[0][1], 31, role); // requested_by
+        }
+      );
+    }
+  });
+
+  it("limits the list to the caller's own requisitions when ?mine=1 is sent", async () => {
+    const token = createTestToken({ id: 31, role: "account_manager", department_id: 3 });
+    const db = createMockDb({
+      async execute(sql, params) {
+        if (sql.includes("FROM requisitions r") && sql.includes("WHERE r.requested_by = ?")) {
+          assert.equal(params[0], 31);
+          return [[{ id: 8, requested_by: "31", status: "pending" }]];
+        }
+        throw new Error(`Unexpected SQL: ${sql}`);
+      }
+    });
+
+    await withTestApp(
+      { databaseManager: createMockDatabaseManager({ db }) },
+      async ({ baseUrl }) => {
+        const { response, data } = await fetchJson(baseUrl, "/requisitions?mine=1", {
+          headers: authHeaders(token)
+        });
+        assert.equal(response.status, 200);
+        assert.deepEqual(data, [{ id: 8, requested_by: "31", status: "pending" }]);
+      }
+    );
+  });
+
+  it("stops a manager approving or rejecting their own requisition", async () => {
+    const token = createTestToken({ id: 31, role: "account_manager", department_id: 3 });
+    const db = createMockDb({
+      async execute(sql) {
+        if (sql.includes("FROM requisitions WHERE id = ?")) {
+          return [[{
+            id: 60, requested_by: "31", status: "branch_account_approved",
+            department_id: 3, is_head_office: 0, is_it_item: 0
+          }]];
+        }
+        if (sql.startsWith("UPDATE requisitions SET")) {
+          throw new Error("must not update a requisition the caller raised");
+        }
+        throw new Error(`Unexpected SQL: ${sql}`);
+      }
+    });
+
+    await withTestApp(
+      { databaseManager: createMockDatabaseManager({ db }) },
+      async ({ baseUrl }) => {
+        for (const action of ["approve", "reject"]) {
+          const { response, data } = await fetchJson(baseUrl, `/requisitions/60/${action}`, {
+            method: "PUT",
+            headers: authHeaders(token),
+            body: JSON.stringify({})
+          });
+          assert.equal(response.status, 403, action);
+          assert.match(data.error, /your own requisition/i);
+        }
+      }
+    );
+  });
+
   it("rejects approval for mixed-status batches", async () => {
     const token = createTestToken({ id: 9, role: "account_manager", department_id: 4 });
     const db = createMockDb({

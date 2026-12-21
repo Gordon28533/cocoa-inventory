@@ -106,7 +106,7 @@ const MyRequisitions = ({ inventory }) => {
       setError("");
 
       try {
-        const data = await api.getRequisitions();
+        const data = await api.getRequisitions({ mine: 1 });
 
         if (isMounted) {
           setRequisitions(Array.isArray(data) ? data : []);

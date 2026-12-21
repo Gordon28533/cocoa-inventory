@@ -186,7 +186,10 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
                    LEFT JOIN users u ON u.id::text = r.requested_by`;
       const params = [];
 
-      if (req.user.role === "user") {
+      // ?mine=1 narrows the list to what the caller raised themselves. Managers
+      // can now request as well as approve, so "My Requisitions" must not fall
+      // back to the approver's wider view.
+      if (req.user.role === "user" || req.query.mine === "1") {
         query += " WHERE r.requested_by = ?";
         params.push(req.user.id);
       } else if (DEPARTMENT_APPROVER_ROLES.has(req.user.role)) {
@@ -230,6 +233,11 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
       }
 
       const first = requisitions[0];
+
+      // Managers can raise requisitions too, so nobody may approve their own.
+      if (requisitions.some((r) => String(r.requested_by) === String(user.id))) {
+        return forbidden(res, "You cannot approve your own requisition");
+      }
 
       if (DEPARTMENT_APPROVER_ROLES.has(user.role) && String(first.department_id) !== String(user.department_id)) {
         return forbidden(res, "Not authorized to approve requisitions for another department");
@@ -332,6 +340,10 @@ export function createRequisitionRouter({ getDb, requireAuth, requireDatabase, l
       }
 
       const first = requisitions[0];
+
+      if (requisitions.some((r) => String(r.requested_by) === String(user.id))) {
+        return forbidden(res, "You cannot reject your own requisition");
+      }
 
       if (["fulfilled", "rejected"].includes(first.status)) {
         return badRequest(res, `Cannot reject a requisition that is already ${first.status}`);
