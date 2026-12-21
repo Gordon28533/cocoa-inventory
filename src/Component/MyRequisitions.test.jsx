@@ -66,6 +66,13 @@ describe("MyRequisitions", () => {
     expect(screen.getByText("Laptop")).toBeInTheDocument();
   });
 
+  it("asks the server for only the caller's own requisitions", async () => {
+    render(<MyRequisitions inventory={inventory} />);
+
+    await screen.findByTitle('B-200');
+    expect(api.getRequisitions).toHaveBeenCalledWith({ mine: 1 });
+  });
+
   it("filters batches by search text and status", async () => {
     render(<MyRequisitions inventory={inventory} />);
 

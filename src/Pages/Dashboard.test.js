@@ -247,6 +247,25 @@ describe("Dashboard", () => {
     expect(screen.queryByText(/Inventory List Stub/i)).not.toBeInTheDocument();
   });
 
+  it("lets managers raise requisitions, and lands them on their approval queue", async () => {
+    for (const role of ["account_manager", "it_manager"]) {
+      const { unmount } = renderDashboard({ role });
+      expect(screen.getByRole("tab", { name: /^Requisition$/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^My Requisitions$/i })).toBeInTheDocument();
+      expect(screen.getByRole("tab", { name: /^Approvals$/i })).toBeInTheDocument();
+      expect(await screen.findByText(/Approvals Stub/i)).toBeInTheDocument();
+      unmount();
+    }
+  });
+
+  it("keeps department approvers off the requisition form", () => {
+    for (const role of ["account", "hod", "deputy_hod"]) {
+      const { unmount } = renderDashboard({ role });
+      expect(screen.queryByRole("tab", { name: /^Requisition$/i })).not.toBeInTheDocument();
+      unmount();
+    }
+  });
+
   it("opens stores and admin on the Store Desk, and never shows it to anyone else", () => {
     for (const role of ["stores", "admin"]) {
       const { unmount } = renderDashboard({ role });
