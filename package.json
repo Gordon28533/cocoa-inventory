@@ -27,6 +27,7 @@
   "scripts": {
     "db:start": "powershell -ExecutionPolicy Bypass -File scripts/start-local-db.ps1",
     "db:stop": "powershell -ExecutionPolicy Bypass -File scripts/stop-local-db.ps1",
+    "guide": "node scripts/build-user-guide.mjs",
     "lint": "eslint src Backend",
     "lint:frontend": "eslint src",
     "lint:backend": "eslint Backend",

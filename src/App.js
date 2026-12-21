@@ -11,6 +11,7 @@ import Dashboard from "./Pages/Dashboard.js";
 import InventoryDetails from "./Component/InventoryDetails.jsx";
 import AdminAddUser from "./Pages/AdminAddUser.js";
 import ChangePasswordPage from "./Pages/ChangePasswordPage.js";
+import HelpPage from "./Pages/HelpPage.js";
 import { fetchAllItems } from "./utils/fetchAllItems.js";
 import { USER_ROLE_OPTIONS, INVENTORY_VIEW_ROLES, APP_NAME, APP_LOGO, ORG_NAME } from "./config/constants.js";
 import "./styles.css";
@@ -152,6 +153,9 @@ const AppContent = () => {
                     <NavLink to="/dashboard" className={getNavLinkClassName} onClick={closeMobileMenu}>
                       Workspace
                     </NavLink>
+                    <NavLink to="/help" className={getNavLinkClassName} onClick={closeMobileMenu}>
+                      Help
+                    </NavLink>
                     {role === "admin" && (
                       <NavLink to="/admin/users" className={getNavLinkClassName} onClick={closeMobileMenu}>
                         User Management
@@ -232,6 +236,7 @@ const AppContent = () => {
                 }
               />
               <Route path="/unauthorized" element={<Navigate to={token ? "/dashboard" : "/login"} replace />} />
+              <Route path="/help" element={token ? <HelpPage /> : <Navigate to="/" />} />
               <Route path="/change-password" element={token ? <ChangePasswordPage /> : <Navigate to="/" />} />
               <Route path="*" element={token ? <Navigate to={currentPath} /> : <Navigate to="/" />} />
             </Routes>
