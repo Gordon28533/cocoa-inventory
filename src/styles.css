@@ -3432,3 +3432,57 @@ tr:hover {
 .help-card h2 { font-size: var(--text-base); margin: 0 0 var(--space-2); color: var(--color-brand); }
 .help-card ol { margin: 0; padding-left: var(--space-5); font-size: var(--text-sm); line-height: var(--leading-snug); }
 .help-card li + li { margin-top: var(--space-1); }
+
+/* ---- HOD item list + tighter notifications ---------------------------------
+   "By item" tabs sit under the filters; the notification cards use less
+   padding and gap so more of the page is content. */
+.approval-views {
+  display: flex;
+  gap: var(--space-1);
+  border-bottom: 1px solid var(--color-border);
+}
+
+.approval-views__tab {
+  padding: var(--space-1) var(--space-3);
+  background: none;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--color-text-muted);
+  cursor: pointer;
+}
+
+.approval-views__tab.is-active {
+  color: var(--color-text);
+  border-bottom-color: var(--color-primary, currentColor);
+}
+
+.approval-shell {
+  gap: var(--space-3);
+}
+
+.feature-panel {
+  gap: var(--space-3);
+}
+
+.notif-section {
+  padding: var(--space-3) var(--space-4);
+  box-shadow: var(--shadow-soft);
+}
+
+.notif-section__title {
+  margin-bottom: var(--space-2);
+}
+
+.notif-list {
+  gap: var(--space-1);
+}
+
+.notif-item {
+  padding: var(--space-1) var(--space-3);
+}
+
+.notif-item__body {
+  gap: 0;
+}
