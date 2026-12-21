@@ -111,7 +111,7 @@ const NotificationsPanel = ({ inventory }) => {
   // remaining reader.
 
   return (
-    <div className="feature-panel">
+    <div className="feature-panel feature-panel--notif">
 
       {/* ── Header ─────────────────────────────────────────────────────── */}
       <div className="feature-panel__header">
