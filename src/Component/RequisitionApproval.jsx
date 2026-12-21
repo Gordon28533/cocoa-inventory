@@ -7,6 +7,7 @@ import { api } from "../utils/api.js";
 import { getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { getStatusLabel } from "../utils/statusLabels.js";
 import { formatDateTime as formatDate } from "../utils/formatDate.js";
+import { MANAGER_APPROVAL_ROLES, managerCanDecide } from "../utils/approvalSteps.js";
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 /* Shared formatter — see utils/formatDate.js. */
@@ -123,6 +124,10 @@ const RequisitionApproval = () => {
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
   const [view, setView] = useState("batches");
+  // Managers decide at one step of the chain, so they open on just the
+  // requisitions waiting for them and can switch to see everything.
+  const isManager = MANAGER_APPROVAL_ROLES.includes(role);
+  const [waitingOnly, setWaitingOnly] = useState(true);
 
   // ── fetch ─────────────────────────────────────────────────────────────
   const loadRequisitions = useCallback(async () => {
@@ -198,7 +203,12 @@ const RequisitionApproval = () => {
   };
 
   // ── filtering ─────────────────────────────────────────────────────────
+  const waitingCount = isManager
+    ? batches.filter(({ items }) => managerCanDecide(role, items)).length
+    : 0;
+
   const visibleBatches = batches.filter(({ batchId, items }) => {
+    if (isManager && waitingOnly && !managerCanDecide(role, items)) return false;
     const meta = getBatchStatusMeta(items);
     if (statusFilter && meta.label.toLowerCase() !== statusFilter.toLowerCase()) return false;
     if (search) {
@@ -274,6 +284,23 @@ const RequisitionApproval = () => {
         </button>
       </div>
 
+      {isManager && (
+        <div className="approval-views" role="tablist" aria-label="Which requisitions">
+          {[[true, `Waiting for me (${waitingCount})`], [false, "All requisitions"]].map(([flag, label]) => (
+            <button
+              key={String(flag)}
+              type="button"
+              role="tab"
+              aria-selected={waitingOnly === flag}
+              className={`approval-views__tab${waitingOnly === flag ? " is-active" : ""}`}
+              onClick={() => setWaitingOnly(flag)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       <div className="approval-views" role="tablist" aria-label="Requisition view">
         {[["batches", "By requisition"], ["items", "By item"]].map(([key, label]) => (
           <button
@@ -291,7 +318,11 @@ const RequisitionApproval = () => {
 
       {/* ── Batch cards ────────────────────────────────────────────────── */}
       {visibleBatches.length === 0 ? (
-        <StateNotice>No requisitions match your filters.</StateNotice>
+        <StateNotice>
+          {isManager && waitingOnly && !search && !statusFilter
+            ? "Nothing is waiting for your decision."
+            : "No requisitions match your filters."}
+        </StateNotice>
       ) : view === "items" ? (
         <div className="approval-card approval-items">
           <div className="approval-card__table-wrap">
@@ -328,7 +359,9 @@ const RequisitionApproval = () => {
             const meta = getBatchStatusMeta(items);
             const firstItem = items[0];
             const isRejectOpen = rejectingBatchId === batchId;
-            const canAct = meta.label !== "Fulfilled" && meta.label !== "Rejected";
+            const canAct = isManager
+              ? managerCanDecide(role, items)
+              : meta.label !== "Fulfilled" && meta.label !== "Rejected";
 
             return (
               <li key={batchId} className="approval-card">

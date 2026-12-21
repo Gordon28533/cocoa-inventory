@@ -109,4 +109,46 @@ describe("RequisitionApproval", () => {
     // Stock levels never appear on this screen.
     expect(screen.queryByText(/in stock|remaining/i)).not.toBeInTheDocument();
   });
+
+  describe("as a manager", () => {
+    const rows = [
+      { id: 10, batch_id: "M-1", item_id: "INV-1", quantity: 1, status: "branch_account_approved", department_id: 4, is_head_office: 0, is_it_item: 0 },
+      { id: 11, batch_id: "M-2", item_id: "INV-1", quantity: 1, status: "pending", department_id: 4, is_head_office: 0, is_it_item: 0 },
+      { id: 12, batch_id: "M-3", item_id: "INV-1", quantity: 1, status: "hod_approved", department_id: 3, is_head_office: 1, is_it_item: 1 },
+      { id: 13, batch_id: "M-4", item_id: "INV-1", quantity: 1, status: "branch_account_approved", department_id: 4, is_head_office: 0, is_it_item: 0, is_own: true }
+    ];
+
+    const renderAs = (role) => {
+      api.getRequisitions.mockResolvedValue(rows);
+      return render(
+        <AuthContext.Provider
+          value={{ token: "t", user: "Mia", role, departmentId: "4", currentPath: "/dashboard",
+            setCurrentPath: jest.fn(), logout: jest.fn(), isAuthChecked: true }}
+        >
+          <RequisitionApproval inventory={inventory} />
+        </AuthContext.Provider>
+      );
+    };
+
+    it("shows an account manager only the requisitions waiting for them, with decision buttons", async () => {
+      renderAs("account_manager");
+      expect(await screen.findByTitle("M-1")).toBeInTheDocument();
+      expect(screen.queryByTitle("M-2")).not.toBeInTheDocument(); // still with Accounts
+      expect(screen.queryByTitle("M-3")).not.toBeInTheDocument(); // IT step belongs to the IT manager
+      expect(screen.queryByTitle("M-4")).not.toBeInTheDocument(); // their own request
+      expect(screen.getByRole("button", { name: /Approve Batch/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /Reject/i })).toBeInTheDocument();
+    });
+
+    it("shows the IT manager the IT step, and lets either manager see everything", async () => {
+      renderAs("it_manager");
+      expect(await screen.findByTitle("M-3")).toBeInTheDocument();
+      expect(screen.queryByTitle("M-1")).not.toBeInTheDocument();
+
+      fireEvent.click(screen.getByRole("tab", { name: /All requisitions/i }));
+      expect(screen.getByTitle("M-1")).toBeInTheDocument();
+      // Seen but not theirs to decide: no buttons on the M-1 card.
+      expect(screen.getAllByRole("button", { name: /Approve Batch/i })).toHaveLength(1);
+    });
+  });
 });
