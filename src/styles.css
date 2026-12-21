@@ -212,146 +212,6 @@ select:focus-visible {
   min-height: 100vh;
 }
 
-/* Scoped to the application banner. This was a bare `header` selector, which
-   styled every <header> element in the app — including the one inside the stock
-   alert panel, which inherited a 2rem-padded dark gradient banner and rendered
-   as a 100px navy block around a one-line label. */
-/* A chrome bar, not a hero banner. At 2rem padding with a 2.5rem title this
-   stood 202px tall — over a fifth of a 900px viewport spent before any content,
-   which is what made the application read as a marketing page rather than an
-   operational tool. */
-.app-header {
-  background: #22314b;
-  color: white;
-  padding: var(--space-3) var(--space-6);
-  margin-bottom: var(--space-4);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-soft);
-}
-
-.header-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-5);
-  flex-wrap: wrap;
-}
-
-.logo {
-  /* The seal is square and transparent outside its ring, so a fixed height
-     gives an exact square and 50% radius gives a true circle.
-
-     44 rather than 36 because box-sizing is border-box globally: the padding
-     below eats INTO the height, so a 36px box renders a 28px seal, at which
-     size the text around the ring degrades to a grey smudge. 44 leaves a 36px
-     seal, which reads, and still fits the two-line header text block. */
-  height: 44px;
-  width: auto;
-  object-fit: contain;
-  /* On a white disc rather than bare on the navy. The mark is dark brown on
-     transparent; against this header it loses almost all its contrast and
-     reads as a brown smudge at this size. The disc restores the contrast the
-     artwork was drawn for, and on a circular seal it reads as a badge rather
-     than as a patch stuck behind the logo. */
-  background: #fff;
-  padding: var(--space-1);
-  border-radius: 50%;
-}
-
-.header-text {
-  text-align: left;
-}
-
-/* Scoped to .app-header. As bare `header h1` / `header p` these reached into
-   every <header> element in the application — including the group headers
-   inside the stock alert panel — which is the same leak that oversized the
-   alerts. The text-shadow is dropped: it dates the interface and does nothing
-   for legibility on a solid gradient. */
-.app-header h1 {
-  font-size: var(--text-lg);
-  font-weight: var(--weight-semibold);
-  margin: 0 0 var(--space-1);
-  letter-spacing: 0.01em;
-}
-
-.app-header p {
-  font-size: var(--text-xs);
-  opacity: 0.85;
-  margin: 0;
-}
-
-/* Signed-in identity, e.g. "Betty (IT Manager)". The name carries the weight;
-   the role sits back so the pair reads as one line rather than two labels. */
-.header-identity__name {
-  font-weight: var(--weight-semibold);
-}
-
-.header-identity__role {
-  font-weight: var(--weight-regular);
-  opacity: 0.85;
-}
-
-.app-shell-controls {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: var(--space-4);
-  flex-wrap: wrap;
-  margin-left: auto;
-}
-
-.app-nav-toggle {
-  display: none;
-  align-items: center;
-  gap: var(--space-2);
-  margin-left: auto;
-  padding: var(--space-2) var(--space-3);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: var(--radius-pill);
-  background: rgba(255, 255, 255, 0.08);
-  color: #fff;
-  font-weight: var(--weight-semibold);
-  cursor: pointer;
-}
-
-.app-nav-toggle__icon {
-  font-size: var(--text-sm);
-  letter-spacing: -1px;
-}
-
-.app-nav {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
-.app-nav__link {
-  color: rgba(255, 255, 255, 0.85);
-  text-decoration: none;
-  font-weight: var(--weight-semibold);
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-pill);
-  transition: background-color 0.2s ease, color 0.2s ease;
-}
-
-.app-nav__link:hover {
-  background: rgba(255, 255, 255, 0.12);
-  color: #fff;
-}
-
-.app-nav__link--active {
-  background: rgba(255, 255, 255, 0.18);
-  color: #fff;
-}
-
-.app-shell-actions {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  flex-wrap: wrap;
-}
-
 .auth-loading-screen {
   display: flex;
   justify-content: center;
@@ -2872,58 +2732,6 @@ tr:hover {
     margin-bottom: var(--space-5);
   }
 
-  .header-content {
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .logo {
-    width: 40px;
-    height: 40px;
-  }
-
-  .header-text {
-    text-align: left;
-  }
-
-  /* Scoped to .app-header. As a bare `header h1` this reached every <header>
-     in the app — the same leak that was fixed for the desktop rules above but
-     left behind here, so stock-alert group headings jumped to 2rem on mobile. */
-  .app-header h1 {
-    font-size: var(--text-xl);
-  }
-
-  .app-nav-toggle {
-    display: inline-flex;
-    align-self: flex-end;
-  }
-
-  .app-shell-controls {
-    width: 100%;
-    display: none;
-    margin-left: 0;
-    gap: var(--space-3);
-  }
-
-  .app-shell-controls--open {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .app-nav,
-  .app-shell-actions {
-    width: 100%;
-    flex-direction: column;
-    align-items: stretch;
-  }
-
-  .app-nav__link,
-  .app-shell-actions .btn {
-    width: 100%;
-    text-align: center;
-  }
-
   .dashboard-container {
     padding: var(--space-5);
   }
@@ -3318,7 +3126,6 @@ tr:hover {
   }
 }
 
-
 /* ============================================================================
    LAYOUT CONSISTENCY
    Rules that make the pieces above line up with each other. Everything here
@@ -3465,21 +3272,6 @@ tr:hover {
 .filter-toolbar,
 .lookup-toolbar {
   align-items: flex-end;
-}
-
-/* ---- Header bar -----------------------------------------------------------
-   Nav links were 41px and the header buttons 46px, so the row stepped up and
-   down across the bar. Everything in it is one control height. */
-.app-nav__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: var(--control-h);
-}
-
-.app-header .btn {
-  min-height: var(--control-h);
-  padding-top: var(--space-1);
-  padding-bottom: var(--space-1);
 }
 
 /* ---- Audit header ---------------------------------------------------------

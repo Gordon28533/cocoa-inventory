@@ -14,7 +14,7 @@ export const GUIDE_TABS = [
     key: "basics",
     label: "Basics",
     roles: [],
-    intro: "Everyone signs in the same way and sees only the tabs their role needs.",
+    intro: "Everyone signs in the same way and sees only the pages their role needs, in the side pane. Help, Change password and Log out are in the pane too, and Move pane docks it left, right, top or bottom.",
     tasks: [
       {
         title: "Sign in",
@@ -22,11 +22,11 @@ export const GUIDE_TABS = [
       },
       {
         title: "Change your password",
-        steps: ["Press Change Password at the top right.", "Enter your current password, then the new one twice.", "Save, then use the new password next time."],
+        steps: ["In the side pane, press Change password.", "Enter your current password, then the new one twice.", "Save, then use the new password next time."],
       },
       {
         title: "Check notifications",
-        steps: ["Open the Notifications tab.", "Read anything new, such as an approval or a rejection, then carry on."],
+        steps: ["In the side pane, open Notifications.", "Read anything new, such as an approval or a rejection, then carry on."],
       },
       {
         title: "How a requisition moves",
@@ -47,7 +47,7 @@ export const GUIDE_TABS = [
       {
         title: "Raise a requisition",
         steps: [
-          "Open the Requisition tab.",
+          "In the side pane, open Requisition.",
           "Pick your department and write the purpose.",
           "Type an item name or code, pick it from the list, set the quantity.",
           "Add more items if needed, then submit.",
@@ -123,7 +123,7 @@ export const GUIDE_TABS = [
       },
       {
         title: "Raise a requisition",
-        steps: ["Open the Requisition tab and fill it in as Staff do.", "Track it under My Requisitions."],
+        steps: ["In the side pane, open Requisition and fill it in as Staff do.", "Track it under My Requisitions."],
       },
       {
         title: "Reject",
@@ -175,7 +175,7 @@ export const GUIDE_TABS = [
       },
       {
         title: "Manage departments",
-        steps: ["Open the Departments tab.", "Add a department, or edit one that exists."],
+        steps: ["In the side pane, open Departments.", "Add a department, or edit one that exists."],
       },
       {
         title: "Review the audit log",
