@@ -108,7 +108,7 @@ const StoreWorkspace = ({ onStockChanged, setNotification, moreTabs = [], onOpen
       setNarrow(window.innerWidth < 1000);
       if (!rootRef.current) return;
       const top = rootRef.current.getBoundingClientRect().top + window.scrollY;
-      setHeight(Math.max(window.innerHeight - top - 22, 520));
+      setHeight(Math.max(window.innerHeight - top - (hasAccount ? 0 : 22), 480));
     };
     fit();
     window.addEventListener("resize", fit);
