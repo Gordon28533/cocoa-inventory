@@ -92,4 +92,21 @@ describe("RequisitionApproval", () => {
     expect(await screen.findByText(/Batch approved\./i)).toBeInTheDocument();
     expect(api.getRequisitions).toHaveBeenCalledTimes(2);
   });
+  it("lists every requested item once, with totals, in the By item view", async () => {
+    api.getRequisitions.mockResolvedValue([
+      { ...requisitions[0], item_name: "Laptop", item_unit: "pcs", requested_by_name: "Ama" },
+      { ...requisitions[2], item_name: "Laptop", item_unit: "pcs", requested_by_name: "Kofi" },
+      { id: 4, batch_id: "B-4", item_id: "INV-2", item_name: "Toner", quantity: 5, status: "pending", department_id: 3, department: "IT" }
+    ]);
+
+    renderApproval(undefined);
+
+    fireEvent.click(await screen.findByRole("tab", { name: /By item/i }));
+
+    expect(screen.getByText("3 pcs")).toBeInTheDocument();
+    expect(screen.getByText("Ama, Kofi")).toBeInTheDocument();
+    expect(screen.getByText("Toner")).toBeInTheDocument();
+    // Stock levels never appear on this screen.
+    expect(screen.queryByText(/in stock|remaining/i)).not.toBeInTheDocument();
+  });
 });

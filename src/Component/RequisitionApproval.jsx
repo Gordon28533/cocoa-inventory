@@ -21,6 +21,42 @@ const groupByBatch = (requisitions) => {
   return [...map.entries()].map(([batchId, items]) => ({ batchId, items }));
 };
 
+/** Rolls the visible requisitions up to one line per item: how much of it was
+ *  asked for in total, across how many requests, and by whom. Only requested
+ *  quantities appear here, never stock levels. */
+export const summariseByItem = (batches) => {
+  const map = new Map();
+  for (const { items } of batches) {
+    for (const row of items) {
+      const key = row.item_id ?? row.item_name ?? row.name ?? row.id;
+      if (!map.has(key)) {
+        map.set(key, {
+          key,
+          name: row.item_name ?? row.name ?? row.item_id ?? row.id,
+          code: row.item_name && row.item_id ? row.item_id : "",
+          unit: row.item_unit || "",
+          total: 0,
+          batches: new Set(),
+          requesters: new Set(),
+          latest: row.created_at,
+        });
+      }
+      const entry = map.get(key);
+      entry.total += Number(row.quantity) || 0;
+      entry.batches.add(row.batch_id || `no-batch-${row.id}`);
+      if (row.requested_by_name || row.requested_by_staff_id) {
+        entry.requesters.add(row.requested_by_name || row.requested_by_staff_id);
+      }
+      if (row.created_at && (!entry.latest || new Date(row.created_at) > new Date(entry.latest))) {
+        entry.latest = row.created_at;
+      }
+    }
+  }
+  return [...map.values()]
+    .map((e) => ({ ...e, requests: e.batches.size, requesters: [...e.requesters] }))
+    .sort((a, b) => b.total - a.total || String(a.name).localeCompare(String(b.name)));
+};
+
 /** The requester's name, falling back through what the row actually carries. */
 export const requesterLabel = (item) => {
   const name = item?.requested_by_name;
@@ -86,6 +122,7 @@ const RequisitionApproval = () => {
   // search / filter
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("");
+  const [view, setView] = useState("batches");
 
   // ── fetch ─────────────────────────────────────────────────────────────
   const loadRequisitions = useCallback(async () => {
@@ -182,6 +219,8 @@ const RequisitionApproval = () => {
     return true;
   });
 
+  const itemSummary = summariseByItem(visibleBatches);
+
   const uniqueStatuses = [...new Set(batches.map(({ items }) => getBatchStatusMeta(items).label))].sort();
 
   // ── render ────────────────────────────────────────────────────────────
@@ -235,9 +274,54 @@ const RequisitionApproval = () => {
         </button>
       </div>
 
+      <div className="approval-views" role="tablist" aria-label="Requisition view">
+        {[["batches", "By requisition"], ["items", "By item"]].map(([key, label]) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={view === key}
+            className={`approval-views__tab${view === key ? " is-active" : ""}`}
+            onClick={() => setView(key)}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {/* ── Batch cards ────────────────────────────────────────────────── */}
       {visibleBatches.length === 0 ? (
         <StateNotice>No requisitions match your filters.</StateNotice>
+      ) : view === "items" ? (
+        <div className="approval-card approval-items">
+          <div className="approval-card__table-wrap">
+            <table className="approval-card__table">
+              <thead>
+                <tr>
+                  <th>Item</th>
+                  <th>Total requested</th>
+                  <th>Requests</th>
+                  <th>Requested by</th>
+                  <th>Latest</th>
+                </tr>
+              </thead>
+              <tbody>
+                {itemSummary.map((row) => (
+                  <tr key={row.key}>
+                    <td>
+                      {row.name}
+                      {row.code ? <span className="approval-card__item-code"> {row.code}</span> : null}
+                    </td>
+                    <td>{row.total}{row.unit ? ` ${row.unit}` : ""}</td>
+                    <td>{row.requests}</td>
+                    <td>{row.requesters.join(", ") || "—"}</td>
+                    <td className="approval-card__date">{formatDate(row.latest)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
       ) : (
         <ul className="approval-list" role="list">
           {visibleBatches.map(({ batchId, items }) => {
