@@ -3,6 +3,7 @@ import PropTypes from "prop-types";
 import { useAuth } from "../Context/AuthContext.js";
 import StateNotice from "./ui/StateNotice.jsx";
 import StatusBadge from "./ui/StatusBadge.jsx";
+import ModalCard from "./ui/ModalCard.jsx";
 import { api } from "../utils/api.js";
 import { APPROVED_BATCH_STATUSES, getBatchStatusMeta } from "../utils/requisitionStatus.js";
 import { getStatusLabel } from "../utils/statusLabels.js";
@@ -130,6 +131,13 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
       setCode("");
       setReceiverId("");
     }
+  };
+
+  const closeBatch = () => {
+    setBatch(null);
+    setCode("");
+    setReceiverId("");
+    setMessage("");
   };
 
   const handleFulfill = async () => {
@@ -346,6 +354,7 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
         </div>
 
         {batch && batch.length > 0 && (
+          <ModalCard title="Batch details" minWidth={560} maxWidth={820} onClose={closeBatch} closeLabel="Close batch details">
           <div className="batch-card batch-card--embedded">
             <div className="batch-card__header">
               <div className="batch-card__meta">
@@ -438,10 +447,12 @@ const RequisitionFulfill = ({ setNotification, inventory }) => {
               </div>
             </div>
           </div>
+          {message && <StateNotice onDismiss={() => setMessage("")}>{message}</StateNotice>}
+          </ModalCard>
         )}
       </section>
 
-      {message && <StateNotice onDismiss={() => setMessage("")}>{message}</StateNotice>}
+      {!batch && message && <StateNotice onDismiss={() => setMessage("")}>{message}</StateNotice>}
     </div>
   );
 };
