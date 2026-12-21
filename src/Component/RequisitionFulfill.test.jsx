@@ -71,6 +71,18 @@ describe("RequisitionFulfill", () => {
     expect(screen.getAllByRole("button", { name: /Open/i })).toHaveLength(2);
   });
 
+  it("opens a batch's items in a pop-up and closes it", async () => {
+    renderFulfill(undefined);
+
+    fireEvent.click((await screen.findAllByRole("button", { name: /Open/i }))[0]);
+    const dialog = screen.getByRole("dialog", { name: /Batch details/i });
+    expect(dialog).toBeInTheDocument();
+    expect(dialog).toHaveTextContent("Laptop");
+
+    fireEvent.click(screen.getByRole("button", { name: /Close batch details/i }));
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
   it("requires both code and receiver id before fulfillment", async () => {
     renderFulfill(undefined);
 
